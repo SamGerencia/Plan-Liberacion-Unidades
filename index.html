@@ -334,6 +334,27 @@ function vHome() {
   ${admin ? '' : `<button class="fab" onclick="nuevaActividad()">${IC.plus}Registrar actividad</button>`}
   ${tabsGestor('home')}`;
 }
+/* ---------- apoyo por área ---------- */
+const AREAS = ['Finanzas', 'Jurídico', 'Aseguradora', 'Dirección de Seguridad', 'Otros'];
+function leeApoyo(txt) { // → [{area, det}] ; entiende el formato nuevo y el texto que vino del Word
+  const s = String(txt || '').trim(); if (!s) return [];
+  if (s.includes(' · ') || AREAS.some(a => s.startsWith(a + ':'))) {
+    return s.split(' · ').map(p => { const i = p.indexOf(':'); const a = i > 0 ? p.slice(0, i).trim() : 'Otros'; return { area: AREAS.includes(a) ? a : 'Otros', det: i > 0 ? p.slice(i + 1).trim() : p.trim() }; });
+  }
+  const out = {}; const add = (a, d) => { if (!out[a]) out[a] = []; if (d && !out[a].includes(d)) out[a].push(d); };
+  s.split(/,\s*(?![^()]*\))/).forEach(p => { p = p.trim(); if (!p) return;
+    if (/finanzas/i.test(p)) add('Finanzas', (p.match(/\(([^)]+)\)/) || [])[1] || '');
+    else if (/jur[ií]dic/i.test(p)) add('Jurídico', '');
+    else if (/segur(o|os)\b|aseguradora|siniestro/i.test(p) && !/seguridad/i.test(p)) add('Aseguradora', '');
+    else if (/direcci[oó]n de seguridad/i.test(p)) add('Dirección de Seguridad', '');
+    else add('Otros', p); });
+  return AREAS.filter(a => out[a]).map(a => ({ area: a, det: out[a].join(', ') }));
+}
+const escribeApoyo = lista => lista.map(x => x.area + ': ' + x.det.trim()).join(' · ');
+function apoyoHtml(txt) {
+  const l = leeApoyo(txt); if (!l.length) return '—';
+  return l.map(x => `<div style="margin-top:3px"><span class="chip c-nav">${esc(x.area)}</span>${x.det ? ` <span style="font-size:13px">${esc(x.det)}</span>` : ''}</div>`).join('');
+}
 function nuevaInd(eco) { const i = (S.data.indicaciones || []).find(x => x.eco === eco); return i && diasEntre(i.fecha, S.data.hoy) <= 7; }
 function proxima(u) {
   const D = S.data, hoy = D.hoy;
@@ -365,7 +386,7 @@ function vUnidad() {
     <div class="field"><span>ETAPA ACTUAL</span><div style="font-weight:700;color:#1B3A5C">${esc(u.etapa) || 'Sin definir'}</div></div>
     <div class="field"><span>SIGUIENTE ACCIÓN</span><div>${esc(u.accion) || 'Sin definir'}</div></div>
     <div style="display:flex;gap:10px"><div class="field" style="flex:1"><span>${u.tipo === 'PRIORIDAD' ? 'FECHA META (GERENCIA)' : 'FECHA COMPROMISO (PROPUESTA)'}</span><div style="font-weight:700">${u.fechaMeta ? dmy(u.fechaMeta) : 'Sin fecha'}${u.compromiso === 'Revisión jurídica' ? ' (rev. jurídica)' : ''}</div></div>
-    <div class="field" style="flex:1"><span>APOYO QUE REQUIERE</span><div>${esc(u.apoyo) || '—'}</div></div></div>
+    </div><div class="field"><span>APOYO QUE REQUIERE</span><div>${apoyoHtml(u.apoyo)}</div></div>
     ${!u.liberada && !admin ? `<button class="btn o" style="height:44px" onclick="editarPlan('${u.eco}')">${u.tipo === 'PRIORIDAD' ? 'Actualizar etapa y siguiente acción' : 'Actualizar etapa, acción y fecha'}</button>` : ''}
    </div>
    <span class="sec">ACTIVIDADES DE ESTA UNIDAD</span>
@@ -478,17 +499,27 @@ async function guardarResultado() {
 }
 
 /* ---------- actualizar plan de la unidad ---------- */
+function pintaApoyo() {
+  const box = document.getElementById('pApoyoBox'); if (!box) return; const sel = S.form.apoyoSel;
+  box.innerHTML = `<div class="pills">${AREAS.map(a => `<button type="button" class="pill ${sel[a] !== undefined ? 'on' : ''}" style="font-size:13px;height:40px" onclick="toggleArea('${a}')">${a}</button>`).join('')}</div>
+   ${AREAS.filter(a => sel[a] !== undefined).map(a => `<label class="f" style="font-size:11px">${a.toUpperCase()} · ESPECIFICAR<input class="i" data-area="${a}" value="${esc(sel[a])}" oninput="S.form.apoyoSel['${a}']=this.value" placeholder="${{ 'Finanzas': 'Ej. autorización de pago de $45,000 a la grúa', 'Jurídico': 'Ej. poder notarial para el trámite', 'Aseguradora': 'Ej. dictamen de daños / orden de pago', 'Dirección de Seguridad': 'Ej. firma del oficio de solicitud', 'Otros': '¿Qué área y qué necesitas?' }[a]}"></label>`).join('')}`;
+}
+function toggleArea(a) { const s = S.form.apoyoSel; if (s[a] !== undefined) delete s[a]; else s[a] = ''; pintaApoyo(); const i = document.querySelector(`#pApoyoBox input[data-area="${a}"]`); if (i) i.focus(); }
 function editarPlan(eco) {
-  const u = S.data.unidades.find(x => x.eco === eco); S.form = { eco, etapa: u.etapa, accion: u.accion, apoyo: u.apoyo };
+  const u = S.data.unidades.find(x => x.eco === eco); S.form = { eco, etapa: u.etapa, accion: u.accion, apoyo: u.apoyo, apoyoSel: {} };
+  leeApoyo(u.apoyo).forEach(x => S.form.apoyoSel[x.area] = x.det);
   const pri = u.tipo === 'PRIORIDAD';
   hoja('ECO ' + esc(eco) + ' · ACTUALIZAR PLAN', `
    <label class="f">ETAPA ACTUAL<select class="i" id="pEtapa" onchange="cambiaEtapa(this.value)"><option value="">Elige la etapa</option>${S.data.catalogos.etapas.map(c => `<option ${u.etapa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
    <label class="f">SIGUIENTE ACCIÓN<textarea class="i" id="pAcc" rows="3" placeholder="¿Qué sigue para liberar la unidad?">${esc(u.accion)}</textarea></label>
    <div id="pPrev"></div>
-   <label class="f">APOYO QUE REQUIERES<input class="i" id="pApoyo" value="${esc(u.apoyo)}" placeholder="Finanzas, Jurídico, aseguradora…"></label>
+   <div style="display:flex;flex-direction:column;gap:8px"><span class="sec" style="margin:0">APOYO QUE REQUIERES</span>
+    <span class="mut2" style="font-size:12px">Marca una o varias áreas y especifica qué necesitas de cada una. Si no necesitas apoyo, no marques ninguna.</span>
+    <div id="pApoyoBox"></div></div>
    ${pri ? `<div class="card" style="cursor:default;background:#FFF6D6;border-color:#FFF6D6;font-size:13px">Unidad prioritaria: la fecha meta (${dmy(u.fechaMeta)}) la define la Gerencia.</div>`
      : `<label class="f">FECHA COMPROMISO QUE PROPONES<input class="i" id="pFecha" type="date" min="${S.data.hoy}" value="${esc(u.fechaMeta)}"></label><span class="mut2" style="font-size:12px">Es el día en que te comprometes a que la unidad salga. La Gerencia la verá en su tablero.</span>`}
    <button class="btn" id="bPlan" onclick="guardarPlan()">Guardar</button>`);
+  pintaApoyo();
 }
 function cambiaEtapa(v) {
   const u = S.data.unidades.find(x => x.eco === S.form.eco), acc = document.getElementById('pAcc'), prev = document.getElementById('pPrev');
@@ -502,6 +533,9 @@ async function guardarPlan() {
   guardaCampos(); const F = S.form, b = document.getElementById('bPlan'), fe = document.getElementById('pFecha');
   if (!String(F.accion || '').trim()) { toast('Escribe la siguiente acción.', true); document.getElementById('pAcc').focus(); return; }
   if (!F.etapa) { toast('Elige la etapa actual.', true); return; }
+  const sinDet = AREAS.filter(a => F.apoyoSel[a] !== undefined && !String(F.apoyoSel[a]).trim());
+  if (sinDet.length) { toast('Especifica qué necesitas de: ' + sinDet.join(', '), true); const i = document.querySelector(`#pApoyoBox input[data-area="${sinDet[0]}"]`); if (i) i.focus(); return; }
+  F.apoyo = escribeApoyo(AREAS.filter(a => F.apoyoSel[a] !== undefined).map(a => ({ area: a, det: F.apoyoSel[a] })));
   b.disabled = true; b.textContent = 'Guardando…';
   const datos = { eco: F.eco, etapa: F.etapa, siguienteAccion: F.accion, apoyo: F.apoyo }; if (fe) datos.fechaMeta = fe.value;
   try { const r = await api('actualizarUnidad', datos); cerrarHoja(); toast('Plan actualizado'); setData(r.datos); render(); }
@@ -580,6 +614,7 @@ function vSup() {
     <button class="kpi" onclick="sUnidades()"><b>${T.unidades}</b><span>unidades</span></button><button class="kpi y" onclick="sPrioridad()"><b>${T.prioridad}</b><span>prioridad</span></button>
     <button class="kpi" onclick="sLiberadas()"><b>${T.liberadas}</b><span>liberadas</span></button><button class="kpi" onclick="sActividad()"><b>${T.conActividad}/${T.gestores}</b><span>con actividad</span></button></div></div>
   <div class="body">
+   ${apoyoResumen(R)}
    ${R.alertas.length ? `<span class="sec" style="color:#A3201B">ALERTAS · ${R.alertas.length}</span><div class="list" style="border:1px solid #F3C6C2">${R.alertas.map(a => `<button class="li" style="display:block;font-size:13px;line-height:1.35;border-bottom:1px solid #F6E1DF" onclick="cargarGestor('${esc(a.gestor)}')"><b style="color:#A3201B">${esc(titulo(a.gestor))}</b> · ${esc(a.texto)} <span style="color:#9FB2C6;font-weight:900">›</span></button>`).join('')}</div>` : '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}
    <span class="sec">GESTORES</span>
    <div class="between" style="padding:0 4px;font-size:10px;font-weight:900;letter-spacing:.8px;color:#6B7785"><span>NOMBRE</span><span>PRIOR. · ACTIV. · CUMPL. · SIN MOVER</span></div>
@@ -588,6 +623,17 @@ function vSup() {
     <span class="n" style="color:${g.actividades ? '#1F2A37' : '#A3201B'};background:${g.actividades ? 'transparent' : '#FBE3E1'}">${g.actividades}</span><span class="n" style="color:#1E6B34">${g.cumplidas}</span>
     <span class="n" style="color:${g.sinMover ? '#A3201B' : '#1E6B34'};background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'}">${g.sinMover}</span></span></button>`).join('')}
   </div>${tabsAdmin('sup')}`;
+}
+function apoyoPorArea(R) { const m = {}; AREAS.forEach(a => m[a] = []); (R.unidades || []).filter(u => !u.liberada).forEach(u => leeApoyo(u.apoyo).forEach(x => m[x.area].push(Object.assign({ det: x.det }, u)))); return m; }
+function apoyoResumen(R) {
+  if (!R.unidades || !R.unidades.length || R.unidades[0].apoyo === undefined) return '';
+  const m = apoyoPorArea(R), total = AREAS.reduce((s, a) => s + m[a].length, 0);
+  return `<button class="card tile" onclick="sApoyo()" style="gap:8px"><span class="sec" style="margin:0">APOYO PENDIENTE POR ÁREA · ${total}</span>
+   <div style="display:flex;flex-wrap:wrap;gap:6px">${AREAS.map(a => `<span class="chip ${m[a].length ? 'c-nav' : ''}" style="${m[a].length ? '' : 'background:#F3F5F8;color:#9FB2C6'}">${a === 'Dirección de Seguridad' ? 'Dir. Seguridad' : a} · <b>${m[a].length}</b></span>`).join('')}</div></button>`;
+}
+function sApoyo() {
+  const m = apoyoPorArea(S.resumen);
+  hoja('APOYO PENDIENTE POR ÁREA', AREAS.filter(a => m[a].length).map(a => `<span class="sec">${a.toUpperCase()} · ${m[a].length}</span><div class="list">${m[a].map(u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))}</span><span style="font-size:12px">${u.det ? esc(u.det) : '<span class="mut2">Sin especificar</span>'}</span></div></button>`).join('')}</div>`).join('') || '<div class="card" style="cursor:default;color:#1E6B34">Ninguna unidad tiene apoyo pendiente.</div>');
 }
 const liS = u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))} · ${esc(titulo(u.ubicacion))}</span></div>`;
 function sUnidades(q) {
