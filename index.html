@@ -345,7 +345,7 @@ function proxima(u) {
 /* ---------- detalle de unidad ---------- */
 function vUnidad() {
   const D = S.data, u = D.unidades.find(x => x.eco === S.eco); if (!u) return vHome();
-  const acts = D.actividades.filter(a => a.eco === u.eco).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+  const acts = D.actividades.concat(D.registros || []).filter(a => a.eco === u.eco).sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : (a.id < b.id ? 1 : -1));
   const faltan = u.fechaMeta ? diasEntre(D.hoy, u.fechaMeta) : null, admin = S.rol === 'admin';
   const inds = (D.indicaciones || []).filter(i => i.eco === u.eco);
   const ant = { 'CRÍTICA': '#A3201B', 'ALTA': '#B45309', 'MEDIA': '#1B3A5C', 'NORMAL': '#1E6B34' }[u.antiguedad] || '#1B3A5C';
@@ -374,6 +374,7 @@ function vUnidad() {
   ${!admin && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">Marcar liberada</button></div>` : ''}`;
 }
 function actCard(a) {
+  if (a.resultado === 'Registro') { const d = d8(a.fecha); return `<div class="card" style="cursor:default;background:#EEF1F4;border-color:#EEF1F4"><div class="between"><span style="font-weight:900;color:#6B7785">${DIAS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES[d.getMonth()]}</span><span class="chip" style="background:#DCE3EA;color:#4B5563">Cambio de plan</span></div><span style="color:#4B5563">${esc(a.actividad)}</span></div>`; }
   const c = { 'Pendiente': 'c-pend', 'Cumplido': 'c-ok', 'Reprogramado': 'c-warn', 'No se hizo': 'c-bad' }[a.resultado] || 'c-pend';
   const d = d8(a.fecha);
   return `<button class="card" onclick="abrirResultado('${a.id}')"><div class="between"><span style="font-weight:900;color:#1B3A5C">${DIAS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES[d.getMonth()]}</span><span class="chip ${c}">${esc(a.resultado)}</span></div>
@@ -481,15 +482,26 @@ function editarPlan(eco) {
   const u = S.data.unidades.find(x => x.eco === eco); S.form = { eco, etapa: u.etapa, accion: u.accion, apoyo: u.apoyo };
   const pri = u.tipo === 'PRIORIDAD';
   hoja('ECO ' + esc(eco) + ' · ACTUALIZAR PLAN', `
-   <label class="f">ETAPA ACTUAL<select class="i" id="pEtapa"><option value="">Elige la etapa</option>${S.data.catalogos.etapas.map(c => `<option ${u.etapa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-   <label class="f">SIGUIENTE ACCIÓN<textarea class="i" id="pAcc" rows="3">${esc(u.accion)}</textarea></label>
+   <label class="f">ETAPA ACTUAL<select class="i" id="pEtapa" onchange="cambiaEtapa(this.value)"><option value="">Elige la etapa</option>${S.data.catalogos.etapas.map(c => `<option ${u.etapa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+   <label class="f">SIGUIENTE ACCIÓN<textarea class="i" id="pAcc" rows="3" placeholder="¿Qué sigue para liberar la unidad?">${esc(u.accion)}</textarea></label>
+   <div id="pPrev"></div>
    <label class="f">APOYO QUE REQUIERES<input class="i" id="pApoyo" value="${esc(u.apoyo)}" placeholder="Finanzas, Jurídico, aseguradora…"></label>
    ${pri ? `<div class="card" style="cursor:default;background:#FFF6D6;border-color:#FFF6D6;font-size:13px">Unidad prioritaria: la fecha meta (${dmy(u.fechaMeta)}) la define la Gerencia.</div>`
      : `<label class="f">FECHA COMPROMISO QUE PROPONES<input class="i" id="pFecha" type="date" min="${S.data.hoy}" value="${esc(u.fechaMeta)}"></label><span class="mut2" style="font-size:12px">Es el día en que te comprometes a que la unidad salga. La Gerencia la verá en su tablero.</span>`}
    <button class="btn" id="bPlan" onclick="guardarPlan()">Guardar</button>`);
 }
+function cambiaEtapa(v) {
+  const u = S.data.unidades.find(x => x.eco === S.form.eco), acc = document.getElementById('pAcc'), prev = document.getElementById('pPrev');
+  if (v === u.etapa) { acc.value = u.accion; prev.innerHTML = ''; return; }
+  if (acc.value.trim() && acc.value !== u.accion) return; // ya escribió una nueva: no se la borramos
+  acc.value = ''; acc.focus();
+  if (u.accion) prev.innerHTML = `<div class="card" style="cursor:default;background:#EEF1F4;border-color:#EEF1F4;gap:6px;font-size:13px"><span class="mut2" style="font-size:11px;font-weight:900;letter-spacing:1px">ACCIÓN ANTERIOR</span><span class="mut">${esc(u.accion)}</span>
+    <button class="chip c-nav" style="border:none;cursor:pointer;align-self:flex-start;padding:7px 12px" onclick="document.getElementById('pAcc').value=S.data.unidades.find(x=>x.eco===S.form.eco).accion;document.getElementById('pPrev').innerHTML=''">Volver a usarla</button></div>`;
+}
 async function guardarPlan() {
   guardaCampos(); const F = S.form, b = document.getElementById('bPlan'), fe = document.getElementById('pFecha');
+  if (!String(F.accion || '').trim()) { toast('Escribe la siguiente acción.', true); document.getElementById('pAcc').focus(); return; }
+  if (!F.etapa) { toast('Elige la etapa actual.', true); return; }
   b.disabled = true; b.textContent = 'Guardando…';
   const datos = { eco: F.eco, etapa: F.etapa, siguienteAccion: F.accion, apoyo: F.apoyo }; if (fe) datos.fechaMeta = fe.value;
   try { const r = await api('actualizarUnidad', datos); cerrarHoja(); toast('Plan actualizado'); setData(r.datos); render(); }
