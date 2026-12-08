@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan de Liberación de Unidades</title>
+<meta name="theme-color" content="#1B3A5C">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1B3A5C;--navy2:#24486F;--yel:#F4B400;--lyel:#FFF6D6;--bg:#F3F5F8;--tx:#1F2A37;--mut:#4B5563;--mut2:#6B7785;--bd:#CDD6E0;
+--ok:#1E6B34;--okbg:#DDF1E1;--bad:#A3201B;--badbg:#FBE3E1;--warn:#8A4B00;--warnbg:#FFE7C7;--pend:#6B4E00;--pendbg:#FFF1C2}
+*{box-sizing:border-box}
+html,body{margin:0;background:#DCE3EA;font-family:Lato,system-ui,sans-serif;color:var(--tx);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit}
+#app{max-width:480px;min-height:100vh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.top{background:var(--navy);color:#fff;padding:16px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:10px}
+.kick{font-size:12px;letter-spacing:1.5px;color:var(--yel);font-weight:700}
+h1{margin:0;font-size:21px;font-weight:900}
+.sub{font-size:13px;color:#C9D6E3}
+.back{width:40px;height:40px;border-radius:20px;background:var(--navy2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.kpis{display:grid;gap:8px}
+.kpi{background:var(--navy2);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column}
+.kpi b{font-size:21px;font-weight:900;color:#fff}.kpi span{font-size:11px;color:#C9D6E3}
+.kpi.y{background:var(--yel)}.kpi.y b,.kpi.y span{color:var(--navy);font-weight:700}.kpi.y b{font-weight:900}
+.body{flex:1;padding:14px 16px 110px;display:flex;flex-direction:column;gap:12px}
+.sec{font-size:12px;font-weight:900;letter-spacing:1.2px;color:var(--navy);margin-top:4px}
+.card{background:#fff;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;border:2px solid #fff;text-align:left;width:100%;cursor:pointer;font-size:13px;color:var(--tx)}
+.card.p{border-color:var(--yel)}
+.eco{font-size:19px;font-weight:900;color:var(--navy)}
+.chip{font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap}
+.c-ok{color:var(--ok);background:var(--okbg)}.c-bad{color:var(--bad);background:var(--badbg)}.c-pend{color:var(--pend);background:var(--pendbg)}
+.c-warn{color:var(--warn);background:var(--warnbg)}.c-nav{color:var(--navy);background:#E6EDF5}.c-y{color:var(--navy);background:var(--yel);font-weight:900}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut)}.mut2{color:var(--mut2)}
+.banner{background:var(--lyel);border:1px solid #F4D77A;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;color:#5B4A12}
+.bar{height:8px;background:#F1E3B0;border-radius:4px;overflow:hidden}.bar i{display:block;height:8px;background:var(--navy)}
+.list{background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.li{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border:none;border-bottom:1px solid #EDF0F4;background:#fff;text-align:left;cursor:pointer;width:100%;font-size:13px;color:var(--tx)}
+.li:last-child{border-bottom:none}
+.fab{position:fixed;bottom:84px;left:50%;transform:translateX(calc(240px - 100% - 18px));background:var(--yel);color:var(--navy);font-weight:900;font-size:14px;border-radius:28px;padding:14px 18px;border:none;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(27,58,92,.25);cursor:pointer}
+@media (max-width:480px){.fab{left:auto;right:18px;transform:none}}
+nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:68px;background:#fff;border-top:1px solid #E3E8EE;display:flex;justify-content:space-around;align-items:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut2);font-size:11px;font-weight:700;cursor:pointer;min-width:70px;min-height:48px;justify-content:center}
+nav.tabs button.on{color:var(--navy);font-weight:900}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:900;letter-spacing:1px;color:var(--navy)}
+input.i,select.i,textarea.i{height:46px;border:1px solid var(--bd);border-radius:10px;padding:0 12px;font-size:15px;color:var(--tx);background:#fff;width:100%}
+textarea.i{height:auto;padding:10px 12px;resize:vertical;min-height:80px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{height:44px;min-width:72px;padding:0 14px;border-radius:22px;border:2px solid var(--bd);background:#fff;color:var(--navy);font-size:15px;font-weight:900;cursor:pointer}
+.pill.p{border-color:var(--yel);background:var(--lyel)}.pill.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.res{height:46px;border-radius:10px;border:2px solid var(--bd);background:#fff;color:var(--mut);font-size:14px;font-weight:900;cursor:pointer}
+.btn{height:52px;border-radius:12px;border:none;background:var(--navy);color:#fff;font-size:15px;font-weight:900;cursor:pointer;width:100%}
+.btn.y{background:var(--yel);color:var(--navy)}.btn.o{background:#fff;color:var(--navy);border:1px solid var(--bd)}
+.btn:disabled{background:#E6EBF0;color:var(--mut2);cursor:default}
+.foot{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid #E3E8EE;padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.up{min-height:52px;border:2px dashed #9FB2C6;border-radius:12px;background:#fff;color:var(--navy);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:8px;text-align:center}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day{height:58px;border:none;border-radius:10px;background:var(--navy2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0}
+.day.on{background:var(--yel);color:var(--navy)}.day small{font-size:11px}.day b{font-size:16px}
+.dot{width:5px;height:5px;border-radius:3px}
+.tag{font-size:12px;font-weight:900;border-radius:6px;padding:3px 8px;color:var(--navy);background:#E6EBF0}
+.tag.p{background:var(--yel)}.tag.s{background:#E6EDF5}.tag.x{background:var(--badbg);color:var(--bad)}
+.field{display:flex;flex-direction:column;gap:2px}.field span{font-size:11px;font-weight:900;letter-spacing:1px;color:var(--mut2)}.field div{font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(15,30,48,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:90vh;overflow-y:auto}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:700;z-index:99;max-width:90%;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast.err{background:var(--bad)}
+.prueba{background:var(--yel);color:var(--navy);font-size:11px;font-weight:900;text-align:center;padding:4px;letter-spacing:1px}
+.load{padding:60px 20px;text-align:center;color:var(--mut2)}
+.login{min-height:100vh;background:var(--navy);display:flex;flex-direction:column}
+.login .hero{background:var(--yel);padding:56px 28px 36px;display:flex;flex-direction:column;align-items:center;gap:14px;border-radius:0 0 32px 32px;text-align:center;color:var(--navy)}
+.login .hero img{width:112px;height:112px;border-radius:26px;object-fit:cover}
+.login .frm{padding:30px 28px;display:flex;flex-direction:column;gap:16px}
+.login label.f{color:var(--yel)}.login .i{border:none;height:52px}
+.legal{font-size:11px;color:#8FA6BE;text-align:center;padding:16px}
+.gl{background:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:none;width:100%;cursor:pointer;text-align:left}
+.n{font-size:13px;font-weight:900;border-radius:6px;padding:3px 8px;min-width:28px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"><div class="load">Cargando…</div></div>
+<script>
+/* ======== CONFIGURACIÓN ======== */
+const SCRIPT_URL = "";   // <- liga del Apps Script publicado (la pone la Gerencia/Claude)
+/* ============================== */
+
+const $app = document.getElementById('app');
+const S = { token: localStorage.getItem('plt_token') || '', rol: localStorage.getItem('plt_rol') || '', nombre: localStorage.getItem('plt_nombre') || '',
+  prueba: false, view: 'home', data: null, resumen: null, eco: null, day: null, gestorSel: null, form: {}, lunes: null };
+
+const IC = {
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  bus: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 18v2M17 18v2M3 12h18"/></svg>`,
+  cal: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+  user: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>`,
+  chart: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>`,
+  star: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>`,
+  cam: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B3A5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const DIASL = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESL = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+const d8 = s => new Date(s + 'T12:00:00');
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addD = (s, n) => { const d = d8(s); d.setDate(d.getDate() + n); return ymd(d); };
+const corta = s => s ? (d8(s).getDate() + ' ' + MES[d8(s).getMonth()]) : '';
+const dmy = s => s ? s.split('-').reverse().join('/') : '';
+const diasEntre = (a, b) => Math.round((d8(b) - d8(a)) / 86400000);
+
+function toast(msg, err) { const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4200 : 2600); }
+
+async function api(accion, data) {
+  if (!SCRIPT_URL) { toast('La app aún no está conectada a la hoja.', true); throw new Error('sin url'); }
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ accion, token: S.token }, data || {})) });
+  const j = await r.json();
+  if (!j.ok) { if (j.sesion) { salir(); } throw new Error(j.error || 'Error'); }
+  return j;
+}
+function salir() { ['plt_token', 'plt_rol', 'plt_nombre'].forEach(k => localStorage.removeItem(k)); Object.assign(S, { token: '', rol: '', nombre: '', data: null, resumen: null, view: 'home' }); render(); }
+function ir(view, extra) { Object.assign(S, { view }, extra || {}); render(); window.scrollTo(0, 0); }
+
+/* ---------- carga de datos ---------- */
+async function cargar() {
+  try {
+    const yo = await api('yo'); S.prueba = yo.prueba; S.rol = yo.rol; S.nombre = yo.nombre;
+    if (S.rol === 'admin') { S.resumen = (await api('resumen', { lunes: S.lunes })).datos; S.view = S.view === 'home' ? 'sup' : S.view; }
+    else { S.data = (await api('cartera')).datos; }
+    render();
+  } catch (e) { if (S.token) { $app.innerHTML = `<div class="load">${esc(e.message)}<br><br><button class="btn" style="max-width:220px" onclick="cargar()">Reintentar</button></div>`; } }
+}
+async function cargarGestor(g) { S.gestorSel = g; $app.innerHTML = '<div class="load">Cargando…</div>'; try { S.data = (await api('cartera', { gestor: g })).datos; ir('home'); } catch (e) { toast(e.message, true); ir('sup'); } }
+async function recargar() { try { S.data = (await api('cartera', S.rol === 'admin' ? { gestor: S.gestorSel } : {})).datos; } catch (e) { toast(e.message, true); } render(); }
+
+/* ---------- login ---------- */
+function vLogin() {
+  const paso2 = !!S.form.correoEnviado;
+  return `<div class="login">
+  <div class="hero"><img src="icons/logo-escudo.png" alt="Seguridad Vial">
+   <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:13px;letter-spacing:2px;font-weight:700">GERENCIA EN SEGURIDAD VIAL</span>
+   <h1 style="font-size:28px;line-height:1.1">Plan de Liberación de Unidades</h1><span style="font-size:12px;letter-spacing:3px">GRUPO ESTRELLA BLANCA</span></div></div>
+  <div class="frm">
+   ${!paso2 ? `<label class="f">CORREO DE LA EMPRESA<input class="i" id="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@geb.mx" value="${esc(S.form.correo || '')}"></label>
+   <button class="btn y" id="bPedir" onclick="pedirCodigo()">Recibir código</button>
+   <span class="sub" style="text-align:center;line-height:1.45">Te enviaremos un código a tu correo. Cada gestor ve solo las unidades que tiene asignadas.</span>`
+   : `<span class="sub" style="line-height:1.45">Enviamos un código de 6 dígitos a <b style="color:#fff">${esc(S.form.correo)}</b>. Revisa también tu carpeta de correo no deseado.</span>
+   ${S.form.prueba ? '<span class="sub" style="color:#F4B400">Modo prueba: el código llegó al correo de la Gerencia de folios.</span>' : ''}
+   <label class="f">CÓDIGO<input class="i" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="font-size:24px;letter-spacing:8px;text-align:center"></label>
+   <button class="btn y" id="bVal" onclick="validar()">Entrar</button>
+   <button class="btn" style="background:transparent;border:1px solid #4A6A8E" onclick="S.form={correo:S.form.correo};render()">Usar otro correo o pedir otro código</button>`}
+  </div><div style="flex:1"></div><div class="legal">2026 Gerencia de Seguridad Vial. Uso exclusivo interno. Prohibida su copia o modificación.</div></div>`;
+}
+async function pedirCodigo() {
+  const c = document.getElementById('correo').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return toast('Escribe un correo válido.', true);
+  const b = document.getElementById('bPedir'); b.disabled = true; b.textContent = 'Enviando…';
+  try { const r = await api('pedirCodigo', { correo: c }); S.form = { correo: c, correoEnviado: true, prueba: r.prueba }; render(); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Recibir código'; }
+}
+async function validar() {
+  const code = document.getElementById('codigo').value.trim(); if (code.length !== 6) return toast('El código tiene 6 dígitos.', true);
+  const b = document.getElementById('bVal'); b.disabled = true; b.textContent = 'Verificando…';
+  try {
+    const r = await api('validarCodigo', { correo: S.form.correo, codigo: code });
+    Object.assign(S, { token: r.token, rol: r.rol, nombre: r.nombre, form: {} });
+    localStorage.setItem('plt_token', r.token); localStorage.setItem('plt_rol', r.rol); localStorage.setItem('plt_nombre', r.nombre);
+    $app.innerHTML = '<div class="load">Cargando…</div>'; cargar();
+  } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Entrar'; }
+}
+
+/* ---------- piezas ---------- */
+function chipEstatus(u) {
+  if (u.liberada) return `<span class="chip c-ok">${esc(u.estatus)}</span>`;
+  if (u.estatus === 'VENCIDA') return '<span class="chip c-bad">VENCIDA</span>';
+  if (u.estatus === 'SIN FECHA') return '<span class="chip c-nav">SIN FECHA</span>';
+  return '<span class="chip c-ok">EN TIEMPO</span>';
+}
+function tabsGestor(on) {
+  if (S.rol === 'admin') return tabsAdmin('sup');
+  const b = (v, ic, t) => `<button class="${on === v ? 'on' : ''}" onclick="ir('${v}')">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
+  return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="if(confirm('¿Cerrar sesión en este teléfono?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
+}
+function tabsAdmin(on) {
+  const b = (v, ic, t, fn) => `<button class="${on === v ? 'on' : ''}" onclick="${fn}">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
+  return `<nav class="tabs">${b('sup', IC.chart, 'Resumen', "S.data=null;ir('sup')")}${b('asignar', IC.star, 'Asignar', "abrirAsignar()")}<button onclick="if(confirm('¿Cerrar sesión?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
+}
+const badge = () => S.prueba ? '<div class="prueba">MODO PRUEBA · LOS CORREOS SOLO LLEGAN A LA GERENCIA</div>' : '';
+const nombreCorto = n => { const p = String(n || '').replace(/\(.*?\)/, '').trim().split(' '); return p[0] ? p[0].charAt(0) + p[0].slice(1).toLowerCase() : ''; };
+const titulo = s => String(s || '').toLowerCase().replace(/(^|\s|\.|\()\S/g, m => m.toUpperCase()).replace(/\(Abc\)/g, '(ABC)');
+
+/* ---------- gestor: mis unidades ---------- */
+function vHome() {
+  const D = S.data, U = D.unidades, act = U.filter(u => !u.liberada), pr = act.filter(u => u.tipo === 'PRIORIDAD'), seg = act.filter(u => u.tipo !== 'PRIORIDAD');
+  const lib = U.filter(u => u.liberada);
+  const sem = D.actividades.filter(a => a.fecha >= D.lunes && a.fecha <= addD(D.lunes, 6));
+  const cerr = sem.filter(a => a.resultado !== 'Pendiente').length, cum = sem.filter(a => a.resultado === 'Cumplido').length;
+  const faltan = diasEntre(D.hoy, D.fechaMetaPlan);
+  const prioTot = U.filter(u => u.tipo === 'PRIORIDAD'), prioLib = prioTot.filter(u => u.liberada).length;
+  const admin = S.rol === 'admin';
+  const card = u => `<button class="card p" onclick="ir('unidad',{eco:'${u.eco}'})">
+    <div class="between"><span class="eco">ECO ${esc(u.eco)}</span>${chipEstatus(u)}</div>
+    <span class="mut">${esc(titulo(u.ubicacion))} · ${u.dias ?? '—'} días · ${esc(u.etapa || 'Etapa sin definir')}</span>
+    ${proxima(u) }</button>`;
+  const fila = u => `<button class="li" onclick="ir('unidad',{eco:'${u.eco}'})"><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}</span>
+    <span class="mut" style="font-size:12px">${esc(titulo(u.ubicacion))}${u.fechaMeta ? ' · meta ' + corta(u.fechaMeta) : ''}</span></div>
+    ${u.actividadesSemana ? `<span class="chip c-nav">${u.actividadesSemana} actividad${u.actividadesSemana > 1 ? 'es' : ''}</span>` : '<span class="chip c-bad">Sin actividad</span>'}</button>`;
+  return `${badge()}<div class="top">
+   ${admin ? `<div class="row"><button class="back" aria-label="Regresar" onclick="S.data=null;ir('sup')">${IC.back}</button><span class="sub">Supervisión · vista de solo consulta</span></div>` : ''}
+   <div class="row">${admin ? '' : '<img src="icons/logo-escudo.png" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">'}
+    <div style="display:flex;flex-direction:column;flex:1"><span class="kick">PLAN DE LIBERACIÓN</span>
+    <h1>${admin ? esc(titulo(D.gestor)) : 'Hola, ' + esc(nombreCorto(D.gestor))}</h1><span class="sub">Semana ${D.semana} · ${corta(D.lunes)} al ${corta(addD(D.lunes, 6))}</span></div></div>
+   <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><b>${act.length}</b><span>${admin ? 'Unidades' : 'Mis unidades'}</span></div>
+    <div class="kpi y"><b>${pr.length}</b><span>Prioridad 18 dic</span></div>
+    <div class="kpi"><b>${cum} / ${sem.length}</b><span>Cumplidas semana</span></div></div></div>
+  <div class="body">
+   ${prioTot.length ? `<div class="banner"><b style="font-size:14px;color:#1B3A5C">${faltan > 0 ? 'Faltan ' + faltan + ' días para el ' + corta(D.fechaMetaPlan) : faltan === 0 ? 'Hoy es la fecha meta' : 'La fecha meta ya pasó'}</b>
+    <div class="bar"><i style="width:${Math.max(4, Math.round(prioLib / prioTot.length * 100))}%"></i></div><span>${prioLib} de ${prioTot.length} unidades prioritarias liberadas</span></div>` : ''}
+   ${pr.length ? `<span class="sec">PRIORIDAD · LIBERAR AL 18 DIC</span>${pr.map(card).join('')}` : ''}
+   ${seg.length ? `<span class="sec">SEGUIMIENTO</span><div class="list">${seg.map(fila).join('')}</div>` : ''}
+   ${lib.length ? `<span class="sec">LIBERADAS</span><div class="list">${lib.map(u => `<button class="li" onclick="ir('unidad',{eco:'${u.eco}'})"><span style="font-weight:900;color:#1B3A5C">${esc(u.eco)}</span><span class="chip c-ok">${esc(u.estatus)} · ${corta(u.fechaSalida)}</span></button>`).join('')}</div>` : ''}
+   ${!U.length ? '<div class="card" style="cursor:default;text-align:center;color:#6B7785">No tienes unidades asignadas por ahora.</div>' : ''}
+  </div>
+  ${admin ? '' : `<button class="fab" onclick="nuevaActividad()">${IC.plus}Registrar actividad</button>`}
+  ${tabsGestor('home')}`;
+}
+function proxima(u) {
+  const D = S.data, hoy = D.hoy;
+  const p = D.actividades.filter(a => a.eco === u.eco && a.resultado === 'Pendiente' && a.fecha >= hoy).sort((a, b) => a.fecha < b.fecha ? -1 : 1)[0];
+  if (p) return `<span><b>${DIAS[(d8(p.fecha).getDay() + 6) % 7]} ${d8(p.fecha).getDate()} ${MES[d8(p.fecha).getMonth()]}:</b> ${esc(p.actividad)}</span>`;
+  return u.accion ? `<span><b>Siguiente acción:</b> ${esc(u.accion)}</span>` : '<span class="mut2">Sin actividad programada</span>';
+}
+
+/* ---------- detalle de unidad ---------- */
+function vUnidad() {
+  const D = S.data, u = D.unidades.find(x => x.eco === S.eco); if (!u) return vHome();
+  const acts = D.actividades.filter(a => a.eco === u.eco).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+  const faltan = u.fechaMeta ? diasEntre(D.hoy, u.fechaMeta) : null, admin = S.rol === 'admin';
+  const ant = { 'CRÍTICA': '#A3201B', 'ALTA': '#B45309', 'MEDIA': '#1B3A5C', 'NORMAL': '#1E6B34' }[u.antiguedad] || '#1B3A5C';
+  return `${badge()}<div class="top" style="gap:10px"><div class="row"><button class="back" aria-label="Regresar" onclick="ir('home')">${IC.back}</button><span class="sub">${admin ? esc(titulo(D.gestor)) : 'Mis unidades'}</span></div>
+   <div class="between"><h1 style="font-size:30px">ECO ${esc(u.eco)}</h1>${u.tipo === 'PRIORIDAD' ? '<span class="chip c-y">PRIORIDAD 18 DIC</span>' : '<span class="chip c-nav">SEGUIMIENTO</span>'}</div>
+   <span class="sub">${esc(u.unidad)} · Gerencia ${esc(titulo(u.gerencia))}</span></div>
+  <div class="body" style="padding-bottom:${admin ? 30 : 100}px">
+   <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="card" style="cursor:default;gap:0"><b style="font-size:20px;color:#1B3A5C">${u.dias ?? '—'}</b><span class="mut" style="font-size:11px">días detenida</span></div>
+    <div class="card" style="cursor:default;gap:0"><b style="font-size:20px;color:${ant}">${esc(u.antiguedad || '—')}</b><span class="mut" style="font-size:11px">antigüedad</span></div>
+    <div class="card" style="cursor:default;gap:0"><b style="font-size:20px;color:${faltan !== null && faltan < 0 && !u.liberada ? '#A3201B' : '#1E6B34'}">${u.liberada ? '✓' : faltan === null ? '—' : faltan}</b><span class="mut" style="font-size:11px">${u.liberada ? 'liberada' : 'días para meta'}</span></div></div>
+   <div class="card" style="cursor:default;gap:10px">
+    <div class="field"><span>UBICACIÓN Y AUTORIDAD</span><div>${esc(titulo(u.ubicacion))}${u.autoridad ? ' · ' + esc(titulo(u.autoridad)) : ''}</div></div>
+    <div class="field"><span>CAUSA</span><div>${esc(titulo(u.causa)) || '—'}</div></div>
+    <div class="field"><span>ETAPA ACTUAL</span><div style="font-weight:700;color:#1B3A5C">${esc(u.etapa) || 'Sin definir'}</div></div>
+    <div class="field"><span>SIGUIENTE ACCIÓN</span><div>${esc(u.accion) || 'Sin definir'}</div></div>
+    <div style="display:flex;gap:10px"><div class="field" style="flex:1"><span>FECHA COMPROMISO</span><div style="font-weight:700">${u.fechaMeta ? dmy(u.fechaMeta) : 'Sin fecha'}${u.compromiso === 'Revisión jurídica' ? ' (rev. jurídica)' : ''}</div></div>
+    <div class="field" style="flex:1"><span>APOYO QUE REQUIERE</span><div>${esc(u.apoyo) || '—'}</div></div></div>
+    ${!u.liberada && !admin ? `<button class="btn o" style="height:44px" onclick="editarPlan('${u.eco}')">Actualizar etapa y siguiente acción</button>` : ''}
+   </div>
+   <span class="sec">ACTIVIDADES DE ESTA UNIDAD</span>
+   ${acts.length ? acts.map(actCard).join('') : '<div class="card" style="cursor:default;color:#6B7785">Aún no hay actividades registradas.</div>'}
+  </div>
+  ${!admin && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">Marcar liberada</button></div>` : ''}`;
+}
+function actCard(a) {
+  const c = { 'Pendiente': 'c-pend', 'Cumplido': 'c-ok', 'Reprogramado': 'c-warn', 'No se hizo': 'c-bad' }[a.resultado] || 'c-pend';
+  const d = d8(a.fecha);
+  return `<button class="card" onclick="abrirResultado('${a.id}')"><div class="between"><span style="font-weight:900;color:#1B3A5C">${DIAS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES[d.getMonth()]}</span><span class="chip ${c}">${esc(a.resultado)}</span></div>
+   <span>${esc(a.actividad)}</span>${a.estatus ? `<span class="mut2" style="font-size:12px">Estatus: ${esc(a.estatus)}</span>` : ''}${a.causa ? `<span class="mut2" style="font-size:12px">Causa: ${esc(a.causa)}</span>` : ''}${a.comentarios ? `<span class="mut2" style="font-size:12px">${esc(a.comentarios)}</span>` : ''}</button>`;
+}
+
+/* ---------- agenda ---------- */
+function vAgenda() {
+  const D = S.data, lunes = S.agLunes || D.lunes, dom = addD(lunes, 6);
+  if (S.day == null) S.day = Math.min(6, Math.max(0, diasEntre(lunes, D.hoy)));
+  const sem = D.actividades.filter(a => a.fecha >= lunes && a.fecha <= dom);
+  const misEcos = {}; D.unidades.forEach(u => misEcos[u.eco] = u);
+  const conAct = {}; sem.forEach(a => conAct[a.eco] = 1);
+  const sinMover = D.unidades.filter(u => !u.liberada && !conAct[u.eco]);
+  const fecha = addD(lunes, S.day), items = sem.filter(a => a.fecha === fecha);
+  const semNum = isoWeek(lunes);
+  const tag = a => { if (a.eco === 'GENERAL') return '<span class="tag">Actividad general</span>'; const u = misEcos[a.eco];
+    if (!u) return `<span class="tag x">ECO ${esc(a.eco)} · no es de tu cartera</span>`; return u.tipo === 'PRIORIDAD' ? `<span class="tag p">ECO ${esc(a.eco)} · PRIORIDAD</span>` : `<span class="tag s">ECO ${esc(a.eco)} · Seguimiento</span>`; };
+  return `${badge()}<div class="top"><div class="between"><div style="display:flex;flex-direction:column"><span class="kick">SEMANA ${semNum} · ${corta(lunes).toUpperCase()} AL ${corta(dom).toUpperCase()}</span><h1>Mi agenda</h1></div>
+   <div class="row"><button class="back" aria-label="Semana anterior" onclick="S.agLunes=addD('${lunes}',-7);S.day=0;render()">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="S.agLunes=addD('${lunes}',7);S.day=0;render()">${IC.back}</button></div></div>
+   <div class="days">${DIAS.map((n, i) => { const f = addD(lunes, i), has = sem.some(a => a.fecha === f), on = S.day === i;
+     return `<button class="day ${on ? 'on' : ''}" onclick="S.day=${i};render()"><small>${n}</small><b>${d8(f).getDate()}</b><span class="dot" style="background:${has ? (on ? '#1B3A5C' : '#F4B400') : 'transparent'}"></span></button>`; }).join('')}</div></div>
+  <div class="body">
+   <div style="display:flex;gap:8px">
+    <div class="card" style="cursor:default;gap:0;padding:9px 10px"><b style="font-size:18px;color:#1B3A5C">${sem.length}</b><span class="mut" style="font-size:11px">actividades</span></div>
+    <div class="card" style="cursor:default;gap:0;padding:9px 10px"><b style="font-size:18px;color:#1E6B34">${sem.filter(a => a.resultado === 'Cumplido').length}</b><span class="mut" style="font-size:11px">cumplidas</span></div>
+    <div class="card" style="cursor:default;gap:0;padding:9px 10px;background:${sinMover.length ? '#FBE3E1' : '#fff'};border-color:${sinMover.length ? '#FBE3E1' : '#fff'}"><b style="font-size:18px;color:${sinMover.length ? '#A3201B' : '#1E6B34'}">${sinMover.length}</b><span style="font-size:11px;color:${sinMover.length ? '#A3201B' : '#4B5563'}">unidades sin mover</span></div></div>
+   <span class="sec">${DIASL[S.day]} ${d8(fecha).getDate()} DE ${MESL[d8(fecha).getMonth()]}</span>
+   ${items.length ? items.map(a => `<button class="card" onclick="abrirResultado('${a.id}')"><div class="between">${tag(a)}<span class="chip ${{ 'Pendiente': 'c-pend', 'Cumplido': 'c-ok', 'Reprogramado': 'c-warn', 'No se hizo': 'c-bad' }[a.resultado] || 'c-pend'}">${esc(a.resultado)}</span></div><span style="font-size:14px;line-height:1.35">${esc(a.actividad)}</span>${a.estatus ? `<span class="mut2" style="font-size:12px">${esc(a.estatus)}</span>` : ''}</button>`).join('')
+     : '<div class="card" style="cursor:default;text-align:center;color:#6B7785">Sin actividades este día.</div>'}
+   ${sinMover.length ? `<div class="banner"><span>${sinMover.map(u => '<b>' + esc(u.eco) + '</b>').join(', ')} ${sinMover.length > 1 ? 'no tienen' : 'no tiene'} actividad esta semana. Agrega al menos una gestión.</span></div>` : ''}
+  </div>
+  <button class="fab" onclick="nuevaActividad(null,'${fecha}')" aria-label="Registrar actividad">${IC.plus}Registrar</button>
+  ${tabsGestor('agenda')}`;
+}
+function isoWeek(s) { const d = d8(s); const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day + 3); const f = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - f) / 86400000 - 3 + ((f.getDay() + 6) % 7)) / 7); }
+
+/* ---------- registrar actividad ---------- */
+function nuevaActividad(eco, fecha) { S.form = { eco: eco || (S.data.unidades.find(u => !u.liberada && u.tipo === 'PRIORIDAD') || S.data.unidades.find(u => !u.liberada) || { eco: 'GENERAL' }).eco, fecha: fecha || S.data.hoy, resultado: 'Pendiente', archivos: [] }; ir('registrar'); }
+function vRegistrar() {
+  const D = S.data, F = S.form, us = D.unidades.filter(u => !u.liberada);
+  const res = { 'Pendiente': ['#FFF1C2', '#6B4E00'], 'Cumplido': ['#DDF1E1', '#1E6B34'], 'Reprogramado': ['#FFE7C7', '#8A4B00'], 'No se hizo': ['#FBE3E1', '#A3201B'] };
+  return `${badge()}<div class="top"><div class="row"><button class="back" aria-label="Cancelar" onclick="ir('home')">${IC.back}</button><h1>Registrar actividad</h1></div></div>
+  <div class="body" style="padding-bottom:100px;gap:16px">
+   <div style="display:flex;flex-direction:column;gap:8px"><span class="sec" style="margin:0">UNIDAD</span>
+    <div class="pills">${us.map(u => `<button class="pill ${u.tipo === 'PRIORIDAD' ? 'p' : ''} ${F.eco === u.eco ? 'on' : ''}" onclick="S.form.eco='${u.eco}';guardaCampos();render()">${esc(u.eco)}</button>`).join('')}
+    <button class="pill ${F.eco === 'GENERAL' ? 'on' : ''}" onclick="S.form.eco='GENERAL';guardaCampos();render()">General</button></div>
+    <span class="mut2" style="font-size:12px">Amarillo = prioridad al 18 dic. «General» = actividad sin unidad (oficina, juntas, citas).</span></div>
+   <label class="f">FECHA<input class="i" id="fFecha" type="date" value="${esc(F.fecha)}"></label>
+   <label class="f">ACTIVIDAD<textarea class="i" id="fAct" rows="3" placeholder="Ej. Acudir a la fiscalía a solicitar el oficio de liberación">${esc(F.actividad || '')}</textarea></label>
+   <label class="f">ESTATUS QUE REPORTAS (opcional)<input class="i" id="fEst" value="${esc(F.estatus || '')}" placeholder="Ej. En espera de cotización"></label>
+   <div style="display:flex;flex-direction:column;gap:8px"><span class="sec" style="margin:0">RESULTADO</span>
+    <div class="grid2">${Object.keys(res).map(k => `<button class="res" style="${F.resultado === k ? `border-color:${res[k][1]};background:${res[k][0]};color:${res[k][1]}` : ''}" onclick="guardaCampos();S.form.resultado='${k}';render()">${k}</button>`).join('')}</div>
+    <span class="mut2" style="font-size:12px">Si la vas a hacer después, déjala en «Pendiente» y márcala al terminar el día.</span></div>
+   ${F.resultado === 'Reprogramado' || F.resultado === 'No se hizo' ? `<label class="f" style="color:#A3201B">¿POR QUÉ NO SE CUMPLIÓ?<select class="i" id="fCausa"><option value="">Elige una opción</option>${D.catalogos.causas.map(c => `<option ${F.causa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}
+   <label class="f">COMENTARIOS (opcional)<input class="i" id="fCom" value="${esc(F.comentarios || '')}" placeholder="Oficio, folio, acuse…"></label>
+   ${uploader('archivos', 'Adjuntar evidencia (foto, oficio, acuse)')}
+  </div>
+  <div class="foot"><button class="btn" id="bGuardar" onclick="guardarActividad()">Guardar en mi agenda</button></div>`;
+}
+function guardaCampos() { const g = id => { const e = document.getElementById(id); return e ? e.value : undefined; };
+  ['fecha:fFecha', 'actividad:fAct', 'estatus:fEst', 'causa:fCausa', 'comentarios:fCom', 'fechaSal:lFecha', 'monto:lMonto', 'destino:lDest', 'etapa:pEtapa', 'accion:pAcc', 'apoyo:pApoyo']
+    .forEach(p => { const [k, id] = p.split(':'); const v = g(id); if (v !== undefined) S.form[k] = v; }); }
+async function guardarActividad() {
+  guardaCampos(); const F = S.form;
+  if (!F.actividad || !F.actividad.trim()) return toast('Escribe la actividad.', true);
+  if ((F.resultado === 'Reprogramado' || F.resultado === 'No se hizo') && !F.causa) return toast('Elige por qué no se cumplió.', true);
+  const b = document.getElementById('bGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  try { await api('registrarActividad', { eco: F.eco, fecha: F.fecha, actividad: F.actividad, estatus: F.estatus, resultado: F.resultado, causa: F.causa, comentarios: F.comentarios, archivos: F.archivos });
+    toast('Actividad guardada'); S.agLunes = null; S.day = null; S.data = (await api('cartera')).datos; ir('agenda'); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar en mi agenda'; }
+}
+
+/* ---------- marcar resultado (hoja inferior) ---------- */
+function abrirResultado(id) {
+  const a = S.data.actividades.find(x => x.id === id); if (!a) return;
+  if (S.rol === 'admin') return;
+  S.form = { id, resultado: a.resultado, causa: a.causa, comentarios: a.comentarios, archivos: [] }; pintaModal();
+}
+function pintaModal() {
+  const a = S.data.actividades.find(x => x.id === S.form.id), F = S.form;
+  const res = { 'Pendiente': ['#FFF1C2', '#6B4E00'], 'Cumplido': ['#DDF1E1', '#1E6B34'], 'Reprogramado': ['#FFE7C7', '#8A4B00'], 'No se hizo': ['#FBE3E1', '#A3201B'] };
+  let m = document.getElementById('modal'); if (!m) { m = document.createElement('div'); m.id = 'modal'; m.className = 'modal'; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
+  m.innerHTML = `<div class="sheet"><div class="between"><span class="sec" style="margin:0">${a.eco === 'GENERAL' ? 'ACTIVIDAD GENERAL' : 'ECO ' + esc(a.eco)} · ${corta(a.fecha).toUpperCase()}</span><button class="chip c-nav" style="border:none;cursor:pointer" onclick="document.getElementById('modal').remove()">Cerrar</button></div>
+   <span style="font-size:15px">${esc(a.actividad)}</span>
+   <div class="grid2">${Object.keys(res).map(k => `<button class="res" style="${F.resultado === k ? `border-color:${res[k][1]};background:${res[k][0]};color:${res[k][1]}` : ''}" onclick="guardaModal();S.form.resultado='${k}';pintaModal()">${k}</button>`).join('')}</div>
+   ${F.resultado === 'Reprogramado' || F.resultado === 'No se hizo' ? `<label class="f" style="color:#A3201B">¿POR QUÉ NO SE CUMPLIÓ?<select class="i" id="mCausa"><option value="">Elige una opción</option>${S.data.catalogos.causas.map(c => `<option ${F.causa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>` : ''}
+   <label class="f">COMENTARIOS / EVIDENCIA<input class="i" id="mCom" value="${esc(F.comentarios || '')}" placeholder="Oficio, folio, acuse…"></label>
+   ${uploader('archivos', 'Adjuntar evidencia', 'pintaModal')}
+   <button class="btn" id="bRes" onclick="guardarResultado()">Guardar resultado</button></div>`;
+}
+function guardaModal() { const c = document.getElementById('mCausa'), k = document.getElementById('mCom'); if (c) S.form.causa = c.value; if (k) S.form.comentarios = k.value; }
+async function guardarResultado() {
+  guardaModal(); const F = S.form;
+  if ((F.resultado === 'Reprogramado' || F.resultado === 'No se hizo') && !F.causa) return toast('Elige por qué no se cumplió.', true);
+  const b = document.getElementById('bRes'); b.disabled = true; b.textContent = 'Guardando…';
+  try { await api('actualizarResultado', { id: F.id, resultado: F.resultado, causa: F.causa, comentarios: F.comentarios, archivos: F.archivos });
+    document.getElementById('modal').remove(); toast('Resultado guardado'); await recargar(); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar resultado'; }
+}
+
+/* ---------- actualizar plan de la unidad ---------- */
+function editarPlan(eco) {
+  const u = S.data.unidades.find(x => x.eco === eco); S.form = { eco, etapa: u.etapa, accion: u.accion, apoyo: u.apoyo };
+  let m = document.getElementById('modal'); if (!m) { m = document.createElement('div'); m.id = 'modal'; m.className = 'modal'; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
+  m.innerHTML = `<div class="sheet"><div class="between"><span class="sec" style="margin:0">ECO ${esc(eco)} · ACTUALIZAR PLAN</span><button class="chip c-nav" style="border:none;cursor:pointer" onclick="document.getElementById('modal').remove()">Cerrar</button></div>
+   <label class="f">ETAPA ACTUAL<select class="i" id="pEtapa"><option value="">Elige la etapa</option>${S.data.catalogos.etapas.map(c => `<option ${u.etapa === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+   <label class="f">SIGUIENTE ACCIÓN<textarea class="i" id="pAcc" rows="3">${esc(u.accion)}</textarea></label>
+   <label class="f">APOYO QUE REQUIERES<input class="i" id="pApoyo" value="${esc(u.apoyo)}" placeholder="Finanzas, Jurídico, aseguradora…"></label>
+   <span class="mut2" style="font-size:12px">La fecha compromiso y el tipo (prioridad o seguimiento) los define la Gerencia.</span>
+   <button class="btn" id="bPlan" onclick="guardarPlan()">Guardar</button></div>`;
+}
+async function guardarPlan() {
+  guardaCampos(); const F = S.form, b = document.getElementById('bPlan'); b.disabled = true; b.textContent = 'Guardando…';
+  try { await api('actualizarUnidad', { eco: F.eco, etapa: F.etapa, accion: F.accion, apoyo: F.apoyo }); document.getElementById('modal').remove(); toast('Plan actualizado'); await recargar(); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar'; }
+}
+
+/* ---------- liberar ---------- */
+function abrirLiberar(eco) { S.form = { eco, fechaSal: S.data.hoy, oficio: [], pago: [], foto: [] }; ir('liberar'); }
+function vLiberar() {
+  const D = S.data, F = S.form, u = D.unidades.find(x => x.eco === F.eco);
+  const meta = u.fechaMeta, fecha = F.fechaSal || D.hoy;
+  const res = !meta ? 'LIBERADA' : fecha <= meta ? 'LIBERADA EN TIEMPO' : 'LIBERADA FUERA DE PLAZO';
+  const listo = F.oficio.length && F.foto.length;
+  const dif = meta ? diasEntre(fecha, meta) : null;
+  return `${badge()}<div class="top" style="gap:8px"><div class="row"><button class="back" aria-label="Regresar" onclick="ir('unidad',{eco:'${u.eco}'})">${IC.back}</button><h1>Marcar como liberada</h1></div>
+   <span class="sub">ECO ${esc(u.eco)} · ${esc(titulo(u.ubicacion))}${u.tipo === 'PRIORIDAD' ? ' · Prioridad 18 dic' : ''}</span></div>
+  <div class="body" style="padding-bottom:120px">
+   <div style="display:flex;gap:10px"><label class="f" style="flex:1">FECHA DE SALIDA<input class="i" id="lFecha" type="date" value="${esc(fecha)}" onchange="guardaCampos();render()"></label>
+   <label class="f" style="flex:1">MONTO PAGADO<input class="i" id="lMonto" inputmode="decimal" placeholder="$ 0.00" value="${esc(F.monto || '')}"></label></div>
+   <label class="f">DESTINO DE LA UNIDAD<select class="i" id="lDest">${['Taller Pachuca', 'Terminal / base', 'Otro taller'].map(o => `<option ${F.destino === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+   <span class="sec">EVIDENCIA</span>
+   ${uploader('oficio', 'Oficio de liberación (obligatorio)')}
+   ${uploader('pago', 'Comprobante de pago (si hubo pago)')}
+   ${uploader('foto', 'Foto de la unidad al salir (obligatorio)')}
+   <div class="card" style="cursor:default;background:#DDF1E1;border-color:#DDF1E1"><b style="color:#1E6B34">Así quedará en el plan</b>
+    <span style="color:#1F3B26">${res}${dif !== null && dif > 0 ? ' · ' + dif + ' días antes de la meta' : ''} · ${u.ingreso ? diasEntre(u.ingreso, fecha) + ' días detenida' : ''}. La Gerencia lo verá de inmediato.</span></div>
+  </div>
+  <div class="foot" style="flex-direction:column;gap:6px"><button class="btn y" id="bLib" ${listo ? '' : 'disabled'} onclick="confirmarLiberar()">Confirmar liberación</button>
+   <span class="mut2" style="font-size:12px;text-align:center">${listo ? 'Todo listo para confirmar' : 'Falta adjuntar el oficio y la foto de la unidad'}</span></div>`;
+}
+async function confirmarLiberar() {
+  guardaCampos(); const F = S.form;
+  if (!confirm('¿Confirmas que la ECO ' + F.eco + ' ya salió del corralón?')) return;
+  const b = document.getElementById('bLib'); b.disabled = true; b.textContent = 'Guardando…';
+  try { const r = await api('liberar', { eco: F.eco, fecha: F.fechaSal, monto: F.monto, destino: F.destino, oficio: F.oficio, pago: F.pago, foto: F.foto });
+    toast(r.resultado); S.data = (await api('cartera')).datos; ir('home'); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Confirmar liberación'; }
+}
+
+/* ---------- archivos (fotos comprimidas) ---------- */
+function uploader(campo, texto, repintar) {
+  const arr = S.form[campo] || [];
+  return `<div style="display:flex;flex-direction:column;gap:8px"><label class="up" style="${arr.length ? 'border-style:solid;border-color:#1E6B34' : ''}">${IC.cam}<span>${esc(texto)}${arr.length ? ' · ' + arr.length + ' archivo' + (arr.length > 1 ? 's' : '') : ''}</span>
+   <input type="file" accept="image/*" ${arr.length >= 3 ? 'disabled' : ''} multiple style="display:none" onchange="subir(this,'${campo}','${repintar || ''}')"></label>
+   ${arr.length ? `<div class="thumbs">${arr.map((a, i) => `<img src="${a.data}" alt="Evidencia ${i + 1}" onclick="S.form['${campo}'].splice(${i},1);${repintar ? repintar + '()' : 'guardaCampos();render()'}">`).join('')}<span class="mut2" style="font-size:11px;align-self:center">Toca una foto para quitarla</span></div>` : ''}</div>`;
+}
+async function subir(inp, campo, repintar) {
+  if (!repintar) guardaCampos(); else guardaModal();
+  const files = [...inp.files].slice(0, 3 - (S.form[campo] || []).length);
+  for (const f of files) S.form[campo].push({ data: await comprimir(f), tipo: 'image/jpeg' });
+  repintar ? window[repintar]() : render();
+}
+function comprimir(file) {
+  return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => {
+    const max = 1400, k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    ok(c.toDataURL('image/jpeg', 0.72)); }; img.onerror = mal; img.src = r.result; }; r.onerror = mal; r.readAsDataURL(file); });
+}
+
+/* ---------- gerencia: supervisión ---------- */
+function vSup() {
+  const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
+  const T = R.totales;
+  const filas = R.gestores.slice().sort((a, b) => (b.prioSinMover - a.prioSinMover) || (b.prioridad - a.prioridad) || (b.unidades - a.unidades));
+  return `${badge()}<div class="top">
+   <div class="row"><img src="icons/logo-escudo.png" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">
+    <div style="display:flex;flex-direction:column;flex:1"><span class="kick">SEMANA ${R.semana} · ${corta(R.lunes).toUpperCase()} AL ${corta(addD(R.lunes, 6)).toUpperCase()}</span><h1>Supervisión</h1></div>
+    <button class="back" aria-label="Semana anterior" onclick="cambiaSemana(-7)">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="cambiaSemana(7)">${IC.back}</button></div>
+   <div class="kpis" style="grid-template-columns:repeat(4,1fr);gap:6px">
+    <div class="kpi"><b>${T.unidades}</b><span>unidades</span></div><div class="kpi y"><b>${T.prioridad}</b><span>prioridad</span></div>
+    <div class="kpi"><b>${T.liberadas}</b><span>liberadas</span></div><div class="kpi"><b>${T.conPlan}/${T.gestores}</b><span>con plan</span></div></div></div>
+  <div class="body">
+   ${R.alertas.length ? `<span class="sec" style="color:#A3201B">ALERTAS</span><div class="list" style="border:1px solid #F3C6C2">${R.alertas.map(a => `<div style="padding:10px 14px;border-bottom:1px solid #F6E1DF;font-size:13px;line-height:1.35"><b style="color:#A3201B">${esc(titulo(a.gestor))}</b> · ${esc(a.texto)}</div>`).join('')}</div>` : '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}
+   <span class="sec">GESTORES</span>
+   <div class="between" style="padding:0 4px;font-size:10px;font-weight:900;letter-spacing:.8px;color:#6B7785"><span>NOMBRE</span><span>PRIOR. · ACTIV. · CUMPL. · SIN MOVER</span></div>
+   ${filas.map(g => `<button class="gl" onclick="cargarGestor('${esc(g.gestor)}')"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(g.gestor))}</span>
+    <span style="display:flex;gap:6px;align-items:center">${g.conPlan || !g.unidades ? `<span class="n" style="background:${g.prioridad ? '#F4B400' : '#E6EBF0'};color:#1B3A5C">${g.prioridad}</span>` : '<span class="n" style="background:#FBE3E1;color:#A3201B;font-size:11px">Sin plan</span>'}
+    <span class="n" style="color:#1F2A37">${g.actividades}</span><span class="n" style="color:#1E6B34">${g.cumplidas}</span>
+    <span class="n" style="color:${g.sinMover ? '#A3201B' : '#1E6B34'};background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'}">${g.sinMover}</span></span></button>`).join('')}
+  </div>${tabsAdmin('sup')}`;
+}
+async function cambiaSemana(n) { S.lunes = addD(S.resumen.lunes, n); try { S.resumen = (await api('resumen', { lunes: S.lunes })).datos; render(); } catch (e) { toast(e.message, true); } }
+
+/* ---------- gerencia: asignar prioridades ---------- */
+async function abrirAsignar(g) {
+  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor);
+  g = g || S.asigG || lista[0]; S.asigG = g; S.view = 'asignar'; $app.innerHTML = '<div class="load">Cargando…</div>';
+  try { S.asig = (await api('cartera', { gestor: g })).datos; S.asigCambios = {}; render(); } catch (e) { toast(e.message, true); ir('sup'); }
+}
+function vAsignar() {
+  const A = S.asig; if (!A) return '<div class="load">Cargando…</div>';
+  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor);
+  const us = A.unidades.filter(u => !u.liberada), C = S.asigCambios;
+  const tipo = u => (C[u.eco] && C[u.eco].tipo) || u.tipo, meta = u => (C[u.eco] && C[u.eco].fechaMeta !== undefined) ? C[u.eco].fechaMeta : u.fechaMeta;
+  const n = us.filter(u => tipo(u) === 'PRIORIDAD').length;
+  return `${badge()}<div class="top"><div style="display:flex;flex-direction:column"><span class="kick">META ${dmy(A.fechaMetaPlan)}</span><h1>Asignar prioridades</h1></div>
+   <label class="f" style="color:#C9D6E3;font-size:11px">GESTOR<select class="i" style="border:none;font-weight:700;color:#1B3A5C" onchange="abrirAsignar(this.value)">${lista.map(g => `<option ${g === S.asigG ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label></div>
+  <div class="body" style="padding-bottom:110px">
+   <div class="between"><span class="sec" style="margin:0">SUS UNIDADES EN EL PADRÓN</span><span class="chip c-y">${n} prioridad</span></div>
+   ${us.map(u => { const on = tipo(u) === 'PRIORIDAD';
+     return `<div class="card" style="cursor:default;flex-direction:row;align-items:center;gap:10px;${on ? 'border-color:#F4B400' : ''}">
+      <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><span style="font-size:17px;font-weight:900;color:#1B3A5C">ECO ${esc(u.eco)}</span>
+       <span class="mut" style="font-size:12px">${esc(titulo(u.ubicacion))} · ${u.dias ?? '—'} días · ${esc(u.antiguedad)}</span>
+       <label style="font-size:12px;display:flex;align-items:center;gap:6px">Meta <input type="date" value="${esc(meta(u))}" style="height:34px;border:1px solid #CDD6E0;border-radius:8px;padding:0 6px;font-size:13px" onchange="S.asigCambios['${u.eco}']=Object.assign(S.asigCambios['${u.eco}']||{},{fechaMeta:this.value})"></label></div>
+      <button class="pill" style="min-width:112px;font-size:13px;${on ? 'background:#F4B400;border-color:#F4B400' : ''}" onclick="S.asigCambios['${u.eco}']=Object.assign(S.asigCambios['${u.eco}']||{},{tipo:'${on ? 'SEGUIMIENTO' : 'PRIORIDAD'}',fechaMeta:'${on ? '' : A.fechaMetaPlan}'});render()">${on ? 'Prioridad' : 'Seguimiento'}</button></div>`; }).join('')}
+   <div class="card" style="cursor:default;background:#E6EDF5;border-color:#E6EDF5;color:#1B3A5C">El gestor ve los cambios en su app en cuanto guardes.</div>
+  </div>
+  <div class="foot"><button class="btn o" style="width:110px" onclick="S.asigCambios={};render()">Deshacer</button><button class="btn" style="flex:1" id="bAsig" onclick="guardarAsignar()">Guardar cambios</button></div>`;
+}
+async function guardarAsignar() {
+  const C = S.asigCambios, ecos = Object.keys(C); if (!ecos.length) return toast('No hay cambios.');
+  const b = document.getElementById('bAsig'); b.disabled = true; b.textContent = 'Guardando…';
+  try { for (const e of ecos) { const u = S.asig.unidades.find(x => x.eco === e); await api('actualizarUnidad', { eco: e, tipo: C[e].tipo || u.tipo, fechaMeta: C[e].fechaMeta !== undefined ? C[e].fechaMeta : u.fechaMeta }); }
+    toast('Prioridades guardadas'); S.resumen = (await api('resumen', { lunes: S.lunes })).datos; abrirAsignar(S.asigG); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar cambios'; }
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!S.token) { $app.innerHTML = vLogin(); return; }
+  if (S.rol === 'admin' && !S.data && S.view !== 'asignar') { $app.innerHTML = vSup(); return; }
+  if (S.rol === 'admin' && S.view === 'asignar') { $app.innerHTML = vAsignar(); return; }
+  if (!S.data) { $app.innerHTML = '<div class="load">Cargando…</div>'; return; }
+  const V = { home: vHome, unidad: vUnidad, agenda: vAgenda, registrar: vRegistrar, liberar: vLiberar }[S.view] || vHome;
+  $app.innerHTML = V();
+}
+
+render(); if (S.token) cargar();
+</script>
+</body>
+</html>
