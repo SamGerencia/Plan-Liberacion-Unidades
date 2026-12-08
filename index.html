@@ -73,6 +73,9 @@ textarea.i{height:auto;padding:10px 12px;resize:vertical;min-height:80px}
 .sheet{background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet>*{flex-shrink:0}
 body.lock{overflow:hidden}
+.escudo{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.edger{background:#A3201B;color:#fff;font-size:11px;font-weight:900;letter-spacing:.8px;padding:6px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.edger button{background:#fff;color:#A3201B;border:none;border-radius:14px;font-size:11px;font-weight:900;padding:5px 10px;cursor:pointer}
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;font-weight:700;z-index:99;max-width:90%;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 .toast.err{background:var(--bad)}
 .prueba{background:var(--yel);color:var(--navy);font-size:11px;font-weight:900;text-align:center;padding:4px;letter-spacing:1px}
@@ -144,7 +147,7 @@ function salir() { ['plt_token', 'plt_rol', 'plt_nombre', 'plt_cache_res', 'plt_
 function estado() { return { view: S.view, eco: S.eco || null, g: S.rol === 'admin' && S.data ? S.gestorSel : null }; }
 function ir(view, extra) {
   Object.assign(S, { view }, extra || {});
-  if (S.rol === 'admin' && view === 'sup') S.data = null;
+  if (S.rol === 'admin' && view === 'sup') { S.data = null; S.editGer = false; }
   if (document.getElementById('modal')) { quitarModal(); history.replaceState(estado(), ''); } else history.pushState(estado(), '');
   render(); window.scrollTo(0, 0);
 }
@@ -182,6 +185,7 @@ async function cargar() {
   sync(false);
 }
 async function cargarGestor(g, sinHistorial, eco) {
+  if (g !== S.gestorSel) S.editGer = false;
   if (document.getElementById('modal')) { quitarModal(); if (history.state && history.state.modal) history.replaceState(estado(), ''); }
   S.gestorSel = g; S.data = null; $app.innerHTML = `<div class="load">Cargando ${eco ? 'ECO ' + esc(eco) : esc(titulo(g))}…</div>`;
   try { S.data = (await api('cartera', { gestor: g })).datos;
@@ -286,7 +290,9 @@ function chipEstatus(u) {
   return '<span class="chip c-ok">EN TIEMPO</span>';
 }
 function tabsGestor(on) {
-  if (S.rol === 'admin') return tabsAdmin('sup');
+  if (S.rol === 'admin' && !S.editGer) return tabsAdmin('sup');
+  if (S.rol === 'admin') { const b = (v, ic, t) => `<button class="${on === v ? 'on' : ''}" onclick="ir('${v}')">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
+    return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="S.editGer=false;ir('sup')">${IC.chart('#6B7785')}Supervisión</button></nav>`; }
   const b = (v, ic, t) => `<button class="${on === v ? 'on' : ''}" onclick="ir('${v}')">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
   return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="if(confirm('¿Cerrar sesión en este teléfono?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
 }
@@ -294,7 +300,15 @@ function tabsAdmin(on) {
   const b = (v, ic, t, fn) => `<button class="${on === v ? 'on' : ''}" onclick="${fn}">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
   return `<nav class="tabs">${b('sup', IC.chart, 'Resumen', "ir('sup')")}${b('asignar', IC.star, 'Asignar', "abrirAsignar()")}<button onclick="if(confirm('¿Cerrar sesión?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
 }
-const badge = () => S.prueba ? '<div class="prueba">MODO PRUEBA · LOS CORREOS SOLO LLEGAN A LA GERENCIA</div>' : '';
+function escudoPress(el) { // modo edición oculto: mantener presionado 5 s (solo Gerencia)
+  let t = null; const fin = () => { clearTimeout(t); t = null; };
+  el.addEventListener('pointerdown', () => { fin(); t = setTimeout(() => { t = null; S.editGer = !S.editGer; if (navigator.vibrate) navigator.vibrate(80); toast(S.editGer ? 'Modo edición activado' : 'Modo edición desactivado'); render(); }, 5000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, fin));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+const edicion = () => S.rol === 'admin' && S.editGer;
+const badgeEd = () => edicion() && S.data ? `<div class="edger"><span>EDITANDO COMO GERENCIA · ${esc(titulo(S.data.gestor))}</span><button onclick="S.editGer=false;render()">Terminar</button></div>` : '';
+const badge = () => (S.prueba ? '<div class="prueba">MODO PRUEBA · LOS CORREOS SOLO LLEGAN A LA GERENCIA</div>' : '') + badgeEd();
 const nombreCorto = n => { const p = String(n || '').replace(/\(.*?\)/, '').trim().split(' '); return p[0] ? p[0].charAt(0) + p[0].slice(1).toLowerCase() : ''; };
 const titulo = s => String(s || '').toLowerCase().replace(/(^|\s|\.|\()\S/g, m => m.toUpperCase()).replace(/\(abc\)/gi, '(ABC)');
 
@@ -315,8 +329,8 @@ function vHome() {
     <span class="mut" style="font-size:12px">${esc(titulo(u.ubicacion))}${u.fechaMeta ? ' · meta ' + corta(u.fechaMeta) : ''}</span></div>
     ${nuevaInd(u.eco) ? '<span class="chip c-y">Indicación</span>' : u.actividadesSemana ? `<span class="chip c-nav">${u.actividadesSemana} actividad${u.actividadesSemana > 1 ? 'es' : ''}</span>` : '<span class="chip c-bad">Sin actividad</span>'}</button>`;
   return `${badge()}<div class="top">
-   ${admin ? `<div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><span class="sub">Supervisión · vista de solo consulta</span></div>` : ''}
-   <div class="row">${admin ? '' : '<img src="icons/logo-escudo.png" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">'}
+   ${admin ? `<div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><span class="sub">${S.editGer ? 'Supervisión · editando' : 'Supervisión · vista de solo consulta'}</span></div>` : ''}
+   <div class="row"><img ${admin ? 'id="escudoGer" draggable="false"' : ''} class="escudo" src="icons/logo-escudo.png" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">
     <div style="display:flex;flex-direction:column;flex:1"><span class="kick">PLAN DE LIBERACIÓN</span>
     <h1>${admin ? esc(titulo(D.gestor)) : 'Hola, ' + esc(nombreCorto(D.gestor))}</h1><span class="sub">Semana ${D.semana} · ${corta(D.lunes)} al ${corta(addD(D.lunes, 6))}</span></div></div>
    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
@@ -331,7 +345,7 @@ function vHome() {
    ${lib.length ? `<span class="sec">LIBERADAS</span><div class="list">${lib.map(u => `<button class="li" onclick="ir('unidad',{eco:'${u.eco}'})"><span style="font-weight:900;color:#1B3A5C">${esc(u.eco)}</span><span class="chip c-ok">${esc(u.estatus)} · ${corta(u.fechaSalida)}</span></button>`).join('')}</div>` : ''}
    ${!U.length ? '<div class="card" style="cursor:default;text-align:center;color:#6B7785">No tienes unidades asignadas por ahora.</div>' : ''}
   </div>
-  ${admin ? '' : `<button class="fab" onclick="nuevaActividad()">${IC.plus}Registrar actividad</button>`}
+  ${admin && !S.editGer ? '' : `<button class="fab" onclick="nuevaActividad()">${IC.plus}Registrar actividad</button>`}
   ${tabsGestor('home')}`;
 }
 /* ---------- apoyo por área ---------- */
@@ -373,7 +387,7 @@ function vUnidad() {
   return `${badge()}<div class="top" style="gap:10px"><div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><span class="sub">${admin ? esc(titulo(D.gestor)) : 'Mis unidades'}</span></div>
    <div class="between"><h1 style="font-size:30px">ECO ${esc(u.eco)}</h1>${u.tipo === 'PRIORIDAD' ? '<span class="chip c-y">PRIORIDAD 18 DIC</span>' : '<span class="chip c-nav">SEGUIMIENTO</span>'}</div>
    <span class="sub">${esc(u.unidad)} · Gerencia ${esc(titulo(u.gerencia))}</span></div>
-  <div class="body" style="padding-bottom:${admin ? 30 : 100}px">
+  <div class="body" style="padding-bottom:${admin && !S.editGer ? 30 : 100}px">
    <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
     <button class="card tile" style="gap:0" onclick="kInfo('dias','${u.eco}')"><b style="font-size:20px;color:#1B3A5C">${u.dias ?? '—'}</b><span class="mut" style="font-size:11px">días detenida</span></button>
     <button class="card tile" style="gap:0" onclick="kInfo('ant','${u.eco}')"><b style="font-size:20px;color:${ant}">${esc(u.antiguedad || '—')}</b><span class="mut" style="font-size:11px">antigüedad</span></button>
@@ -387,12 +401,12 @@ function vUnidad() {
     <div class="field"><span>SIGUIENTE ACCIÓN</span><div>${esc(u.accion) || 'Sin definir'}</div></div>
     <div style="display:flex;gap:10px"><div class="field" style="flex:1"><span>${u.tipo === 'PRIORIDAD' ? 'FECHA META (GERENCIA)' : 'FECHA COMPROMISO (PROPUESTA)'}</span><div style="font-weight:700">${u.fechaMeta ? dmy(u.fechaMeta) : 'Sin fecha'}${u.compromiso === 'Revisión jurídica' ? ' (rev. jurídica)' : ''}</div></div>
     </div><div class="field"><span>APOYO QUE REQUIERE</span><div>${apoyoHtml(u.apoyo)}</div></div>
-    ${!u.liberada && !admin ? `<button class="btn o" style="height:44px" onclick="editarPlan('${u.eco}')">${u.tipo === 'PRIORIDAD' ? 'Actualizar etapa y siguiente acción' : 'Actualizar etapa, acción y fecha'}</button>` : ''}
+    ${!u.liberada && (!admin || S.editGer) ? `<button class="btn o" style="height:44px" onclick="editarPlan('${u.eco}')">${u.tipo === 'PRIORIDAD' ? 'Actualizar etapa y siguiente acción' : 'Actualizar etapa, acción y fecha'}</button>` : ''}
    </div>
    <span class="sec">ACTIVIDADES DE ESTA UNIDAD</span>
    ${acts.length ? acts.map(actCard).join('') : '<div class="card" style="cursor:default;color:#6B7785">Aún no hay actividades registradas.</div>'}
   </div>
-  ${!admin && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">Marcar liberada</button></div>` : ''}`;
+  ${(!admin || S.editGer) && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">Marcar liberada</button></div>` : ''}`;
 }
 function actCard(a) {
   if (a.resultado === 'Registro') { const d = d8(a.fecha); return `<div class="card" style="cursor:default;background:#EEF1F4;border-color:#EEF1F4"><div class="between"><span style="font-weight:900;color:#6B7785">${DIAS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES[d.getMonth()]}</span><span class="chip" style="background:#DCE3EA;color:#4B5563">Cambio de plan</span></div><span style="color:#4B5563">${esc(a.actividad)}</span></div>`; }
@@ -414,7 +428,7 @@ function vAgenda() {
   const semNum = isoWeek(lunes);
   const tag = a => { if (a.eco === 'GENERAL') return '<span class="tag">Actividad general</span>'; const u = misEcos[a.eco];
     if (!u) return `<span class="tag x">ECO ${esc(a.eco)} · no es de tu cartera</span>`; return u.tipo === 'PRIORIDAD' ? `<span class="tag p">ECO ${esc(a.eco)} · PRIORIDAD</span>` : `<span class="tag s">ECO ${esc(a.eco)} · Seguimiento</span>`; };
-  return `${badge()}<div class="top"><div class="between"><div style="display:flex;flex-direction:column"><span class="kick">SEMANA ${semNum} · ${corta(lunes).toUpperCase()} AL ${corta(dom).toUpperCase()}</span><h1>Mi agenda</h1></div>
+  return `${badge()}<div class="top"><div class="between"><div style="display:flex;flex-direction:column"><span class="kick">SEMANA ${semNum} · ${corta(lunes).toUpperCase()} AL ${corta(dom).toUpperCase()}</span><h1>${S.rol === 'admin' ? 'Agenda · ' + esc(titulo(D.gestor)) : 'Mi agenda'}</h1></div>
    <div class="row"><button class="back" aria-label="Semana anterior" onclick="S.agLunes=addD('${lunes}',-7);S.day=0;render()">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="S.agLunes=addD('${lunes}',7);S.day=0;render()">${IC.back}</button></div></div>
    <div class="days">${DIAS.map((n, i) => { const f = addD(lunes, i), has = sem.some(a => a.fecha === f), on = S.day === i;
      return `<button class="day ${on ? 'on' : ''}" onclick="S.day=${i};render()"><small>${n}</small><b>${d8(f).getDate()}</b><span class="dot" style="background:${has ? (on ? '#1B3A5C' : '#F4B400') : 'transparent'}"></span></button>`; }).join('')}</div></div>
@@ -465,7 +479,8 @@ async function guardarActividad() {
   if (!F.actividad || !F.actividad.trim()) return toast('Escribe la actividad.', true);
   if ((F.resultado === 'Reprogramado' || F.resultado === 'No se hizo') && !F.causa) return toast('Elige por qué no se cumplió.', true);
   const b = document.getElementById('bGuardar'); b.disabled = true; b.textContent = 'Guardando…';
-  try { const r = await api('registrarActividad', { eco: F.eco, fecha: F.fecha, actividad: F.actividad, estatus: F.estatus, resultado: F.resultado, causa: F.causa, comentarios: F.comentarios, archivos: F.archivos });
+  const ger = S.rol === 'admin', com = ger ? 'Capturado por Gerencia' + (F.comentarios ? ' · ' + F.comentarios : '') : F.comentarios;
+  try { const r = await api('registrarActividad', { eco: F.eco, fecha: F.fecha, actividad: F.actividad, estatus: F.estatus, resultado: F.resultado, causa: F.causa, comentarios: com, archivos: F.archivos, gestor: ger ? S.gestorSel : undefined });
     toast('Actividad guardada'); setData(r.datos); S.agLunes = lunesDe(F.fecha); S.day = diasEntre(S.agLunes, F.fecha); ir('agenda'); }
   catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar en mi agenda'; }
 }
@@ -473,7 +488,7 @@ async function guardarActividad() {
 /* ---------- marcar resultado (hoja inferior) ---------- */
 function abrirResultado(id) {
   const a = S.data.actividades.find(x => x.id === id); if (!a) return;
-  if (S.rol === 'admin') return;
+  if (S.rol === 'admin' && !S.editGer) return;
   S.form = { id, resultado: a.resultado, causa: a.causa, comentarios: a.comentarios, archivos: [] }; pintaModal();
 }
 function pintaModal() {
@@ -493,7 +508,8 @@ async function guardarResultado() {
   guardaModal(); const F = S.form;
   if ((F.resultado === 'Reprogramado' || F.resultado === 'No se hizo') && !F.causa) return toast('Elige por qué no se cumplió.', true);
   const b = document.getElementById('bRes'); b.disabled = true; b.textContent = 'Guardando…';
-  try { const r = await api('actualizarResultado', { id: F.id, resultado: F.resultado, causa: F.causa, comentarios: F.comentarios, archivos: F.archivos });
+  let com = F.comentarios || ''; if (S.rol === 'admin' && !/Gerencia/.test(com)) com = 'Resultado capturado por Gerencia' + (com ? ' · ' + com : '');
+  try { const r = await api('actualizarResultado', { id: F.id, resultado: F.resultado, causa: F.causa, comentarios: com, archivos: F.archivos });
     cerrarHoja(); toast('Resultado guardado'); setData(r.datos); render(); }
   catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar resultado'; }
 }
@@ -728,6 +744,7 @@ function render() {
   if (!S.data) { $app.innerHTML = '<div class="load">Cargando…</div>'; return; }
   const V = { home: vHome, unidad: vUnidad, agenda: vAgenda, registrar: vRegistrar, liberar: vLiberar }[S.view] || vHome;
   $app.innerHTML = V();
+  const e = document.getElementById('escudoGer'); if (e && S.rol === 'admin') escudoPress(e);
 }
 
 history.replaceState(estado(), ''); render(); if (S.token) cargar();
