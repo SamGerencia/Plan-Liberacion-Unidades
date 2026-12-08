@@ -155,7 +155,7 @@ window.addEventListener('popstate', e => {
   S.view = st.view; S.eco = st.eco;
   if (S.rol === 'admin') {
     if (!st.g) S.data = null;
-    else if (st.g !== S.gestorSel || !S.data) { cargarGestor(st.g, true); return; }
+    else if (st.g !== S.gestorSel || !S.data) { cargarGestor(st.g, true, st.view === 'unidad' ? st.eco : null); return; }
     if (st.view === 'asignar' && !S.asig) { abrirAsignar(null, true); return; }
   }
   render(); window.scrollTo(0, 0);
@@ -181,10 +181,13 @@ async function cargar() {
   } catch (e) { if (S.token && !S.data && !S.resumen) { $app.innerHTML = `<div class="load">${esc(e.message)}<br><br><button class="btn" style="max-width:220px" onclick="cargar()">Reintentar</button></div>`; } else if (S.token) toast('Sin conexión: mostrando lo último guardado.', true); }
   sync(false);
 }
-async function cargarGestor(g, sinHistorial) {
+async function cargarGestor(g, sinHistorial, eco) {
   if (document.getElementById('modal')) { quitarModal(); if (history.state && history.state.modal) history.replaceState(estado(), ''); }
-  S.gestorSel = g; S.data = null; $app.innerHTML = `<div class="load">Cargando ${esc(titulo(g))}…</div>`;
-  try { S.data = (await api('cartera', { gestor: g })).datos; S.view = S.view === 'unidad' && sinHistorial ? 'unidad' : 'home'; if (!sinHistorial) history.pushState(estado(), ''); render(); window.scrollTo(0, 0); }
+  S.gestorSel = g; S.data = null; $app.innerHTML = `<div class="load">Cargando ${eco ? 'ECO ' + esc(eco) : esc(titulo(g))}…</div>`;
+  try { S.data = (await api('cartera', { gestor: g })).datos;
+    if (eco) { S.view = 'home'; S.eco = null; if (!sinHistorial) history.pushState(estado(), ''); S.view = 'unidad'; S.eco = eco; if (!sinHistorial) history.pushState(estado(), ''); }
+    else { S.view = S.view === 'unidad' && sinHistorial ? 'unidad' : 'home'; if (!sinHistorial) history.pushState(estado(), ''); }
+    render(); window.scrollTo(0, 0); }
   catch (e) { toast(e.message, true); S.view = 'sup'; render(); } }
 async function recargar() { sync(true); try { const d = (await api('cartera', S.rol === 'admin' ? { gestor: S.gestorSel } : {})).datos; S.rol === 'admin' ? S.data = d : setData(d); } catch (e) { toast(e.message, true); } sync(false); render(); }
 
@@ -574,7 +577,7 @@ function vSup() {
     <span class="n" style="color:${g.sinMover ? '#A3201B' : '#1E6B34'};background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'}">${g.sinMover}</span></span></button>`).join('')}
   </div>${tabsAdmin('sup')}`;
 }
-const liS = u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))} · ${esc(titulo(u.ubicacion))}</span></div>`;
+const liS = u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))} · ${esc(titulo(u.ubicacion))}</span></div>`;
 function sUnidades(q) {
   const R = S.resumen, f = String(q || '').trim().toUpperCase();
   const us = R.unidades.filter(u => !u.liberada && (!f || u.eco.includes(f) || u.gestor.includes(f) || u.ubicacion.toUpperCase().includes(f))).sort((a, b) => (b.dias || 0) - (a.dias || 0));
@@ -590,7 +593,7 @@ function sPrioridad() {
 }
 function sLiberadas() {
   const L = S.resumen.liberadas.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1);
-  hoja('UNIDADES LIBERADAS · ' + L.length, L.length ? `<div class="list">${L.map(l => `<button class="li" onclick="cargarGestor('${esc(l.gestor)}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(l.eco)}</span><span class="mut" style="font-size:12px">${esc(titulo(l.gestor))} · ${dmy(l.fecha)}</span></div><span class="chip ${/FUERA/.test(l.resultado) ? 'c-warn' : 'c-ok'}">${esc(l.resultado.replace('LIBERADA ', '') || 'LIBERADA')}</span></button>`).join('')}</div>`
+  hoja('UNIDADES LIBERADAS · ' + L.length, L.length ? `<div class="list">${L.map(l => `<button class="li" onclick="cargarGestor('${esc(l.gestor)}',false,'${l.eco}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(l.eco)}</span><span class="mut" style="font-size:12px">${esc(titulo(l.gestor))} · ${dmy(l.fecha)}</span></div><span class="chip ${/FUERA/.test(l.resultado) ? 'c-warn' : 'c-ok'}">${esc(l.resultado.replace('LIBERADA ', '') || 'LIBERADA')}</span></button>`).join('')}</div>`
     : '<div class="card" style="cursor:default;color:#6B7785">Aún no se ha marcado ninguna unidad como liberada en la app.</div>');
 }
 function sActividad() {
