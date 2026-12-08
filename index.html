@@ -619,11 +619,13 @@ function vAsignar() {
   const tipo = u => (C[u.eco] && C[u.eco].tipo) || u.tipo, meta = u => (C[u.eco] && C[u.eco].fechaMeta !== undefined) ? C[u.eco].fechaMeta : u.fechaMeta;
   const n = us.filter(u => tipo(u) === 'PRIORIDAD').length, pend = Object.keys(C).length;
   return `${badge()}<div class="top"><div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><div style="display:flex;flex-direction:column"><span class="kick">META ${dmy(A.fechaMetaPlan)}</span><h1>Asignar prioridades</h1></div></div>
-   <label class="f" style="color:#C9D6E3;font-size:11px">GESTOR<select class="i" style="border:none;font-weight:700;color:#1B3A5C" onchange="if(Object.keys(S.asigCambios).length&&!confirm('Tienes cambios sin guardar. ¿Cambiar de gestor y descartarlos?')){this.value=S.asigG;return}abrirAsignar(this.value)">${lista.map(g => `<option ${g === S.asigG ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label></div>
+   <label class="f" style="color:#C9D6E3;font-size:11px">GESTOR<select class="i" style="border:none;font-weight:700;color:#1B3A5C" onchange="if(Object.keys(S.asigCambios).length&&!confirm('Tienes cambios sin guardar. ¿Cambiar de gestor y descartarlos?')){this.value=S.asigG;return}S.asigQ='';S.asigEco=null;abrirAsignar(this.value)">${lista.map(g => `<option ${g === S.asigG ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+   <div style="position:relative"><input class="i" id="asigQ" type="search" inputmode="numeric" autocomplete="off" placeholder="Buscar ECO en todo el padrón" value="${esc(S.asigQ || '')}" oninput="buscarAsig(this.value)" style="border:none">
+    <div id="asigRes"></div></div></div>
   <div class="body" style="padding-bottom:110px">
    <div class="between"><span class="sec" style="margin:0">SUS UNIDADES EN EL PADRÓN</span><span class="chip c-y">${n} prioridad</span></div>
-   ${us.map(u => { const on = tipo(u) === 'PRIORIDAD';
-     return `<div class="card" style="cursor:default;flex-direction:row;align-items:center;gap:10px;${on ? 'border-color:#F4B400' : ''}">
+   ${us.map(u => { const on = tipo(u) === 'PRIORIDAD', hl = S.asigEco === u.eco;
+     return `<div class="card" id="asig-${u.eco}" style="cursor:default;flex-direction:row;align-items:center;gap:10px;${on ? 'border-color:#F4B400;' : ''}${hl ? 'box-shadow:0 0 0 3px #1B3A5C;' : ''}">
       <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><span style="font-size:17px;font-weight:900;color:#1B3A5C">ECO ${esc(u.eco)}</span>
        <span class="mut" style="font-size:12px">${esc(titulo(u.ubicacion))} · ${u.dias ?? '—'} días · ${esc(u.antiguedad)}</span>
        <label style="font-size:12px;display:flex;align-items:center;gap:6px">${on ? 'Meta' : 'Propuesta'} <input type="date" value="${esc(meta(u))}" style="height:34px;border:1px solid #CDD6E0;border-radius:8px;padding:0 6px;font-size:13px" onchange="S.asigCambios['${u.eco}']=Object.assign(S.asigCambios['${u.eco}']||{},{fechaMeta:this.value});render()"></label></div>
@@ -631,6 +633,24 @@ function vAsignar() {
    <div class="card" style="cursor:default;background:#E6EDF5;border-color:#E6EDF5;color:#1B3A5C">${pend ? pend + ' cambio(s) sin guardar.' : 'El gestor ve los cambios en su app en cuanto guardes.'}</div>
   </div>
   <div class="foot"><button class="btn o" style="width:110px" onclick="S.asigCambios={};render()">Deshacer</button><button class="btn" style="flex:1" id="bAsig" ${pend ? '' : 'disabled'} onclick="guardarAsignar()">Guardar cambios${pend ? ' (' + pend + ')' : ''}</button></div>`;
+}
+function buscarAsig(v) {
+  S.asigQ = v; const q = v.replace(/\D/g, ''), box = document.getElementById('asigRes');
+  if (!q) { S.asigEco = null; box.innerHTML = ''; return; }
+  const m = S.resumen.unidades.filter(u => !u.liberada && u.eco.includes(q)).sort((a, b) => (b.eco === q) - (a.eco === q) || b.eco.startsWith(q) - a.eco.startsWith(q) || a.eco.length - b.eco.length || (a.eco < b.eco ? -1 : 1)).slice(0, 8);
+  if (!m.length) { box.innerHTML = '<div class="card" style="cursor:default;margin-top:6px;color:#6B7785;font-size:13px">No hay unidades en corralón con ese número.</div>'; return; }
+  const exacta = m.filter(u => u.eco === q);
+  if (m.length === 1 || (exacta.length === 1 && q.length >= 3)) return irAsig((exacta[0] || m[0]).gestor, (exacta[0] || m[0]).eco);
+  box.innerHTML = `<div class="list" style="margin-top:6px;box-shadow:0 8px 20px rgba(0,0,0,.18)">${m.map(u => `<button class="li" onclick="irAsig('${esc(u.gestor)}','${u.eco}')"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))}</span></button>`).join('')}</div>`;
+}
+function irAsig(g, eco) {
+  if (g !== S.asigG) {
+    if (Object.keys(S.asigCambios).length && !confirm('Tienes cambios sin guardar con ' + titulo(S.asigG) + '. ¿Cambiar de gestor y descartarlos?')) return;
+    abrirAsignar(g, true);
+  }
+  S.asigEco = eco; render();
+  const card = document.getElementById('asig-' + eco); if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (document.activeElement) document.activeElement.blur();
 }
 async function guardarAsignar() {
   const C = S.asigCambios, cambios = Object.keys(C).map(e => { const u = S.asig.unidades.find(x => x.eco === e); return { eco: e, tipo: C[e].tipo || u.tipo, fechaMeta: C[e].fechaMeta !== undefined ? C[e].fechaMeta : u.fechaMeta }; });
