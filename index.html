@@ -147,7 +147,7 @@ function salir() { ['plt_token', 'plt_rol', 'plt_nombre', 'plt_cache_res', 'plt_
 function estado() { return { view: S.view, eco: S.eco || null, g: S.rol === 'admin' && S.data ? S.gestorSel : null }; }
 function ir(view, extra) {
   Object.assign(S, { view }, extra || {});
-  if (S.rol === 'admin' && ['sup', 'gest', 'alertas'].includes(view)) { S.data = null; S.editGer = false; }
+  if (S.rol === 'admin' && ['sup', 'gest', 'alertas', 'accesos'].includes(view)) { S.data = null; S.editGer = false; }
   if (document.getElementById('modal')) { quitarModal(); history.replaceState(estado(), ''); } else history.pushState(estado(), '');
   render(); window.scrollTo(0, 0);
 }
@@ -624,7 +624,7 @@ function topGer(titulo, extra) {
   const R = S.resumen;
   return `${badge()}<div class="top" style="gap:12px"><div class="row"><img src="icons/logo-escudo.png" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">
     <div style="display:flex;flex-direction:column;flex:1"><span class="kick">SEMANA ${R.semana} · ${corta(R.lunes).toUpperCase()} AL ${corta(addD(R.lunes, 6)).toUpperCase()}</span><h1>${titulo}</h1></div>
-    <button class="back" aria-label="Semana anterior" onclick="cambiaSemana(-7)">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="cambiaSemana(7)">${IC.back}</button></div>${extra || ''}</div>`;
+    ${btnCandado()}<button class="back" aria-label="Semana anterior" onclick="cambiaSemana(-7)">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="cambiaSemana(7)">${IC.back}</button></div>${extra || ''}</div>`;
 }
 const ICK = {
   uni: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 18v2M17 18v2M3 12h18"/></svg>`,
@@ -661,6 +661,46 @@ function vSup() {
    ${apoyoResumen(R)}
    ${nAl ? `<button class="card" onclick="ir('alertas')" style="flex-direction:row;align-items:center;gap:10px;background:#FBE3E1;border-color:#FBE3E1">${ICK.warn}<span style="flex:1;font-size:13px;color:#7A1A15"><b>${nAl} alerta${nAl > 1 ? 's' : ''}</b>${sinAct ? ' · ' + sinAct + ' gestor' + (sinAct > 1 ? 'es' : '') + ' sin actividad esta semana' : ''}</span><b style="color:#A3201B">›</b></button>` : '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}
   </div>${tabsAdmin('sup')}`;
+}
+/* ---------- gerencia: intentos de acceso (candado) ---------- */
+const ICL = c => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const accVisto = () => { try { return localStorage.getItem('plt_acc_visto') || ''; } catch (e) { return ''; } };
+function accNuevos() { const R = S.resumen; if (!R || !R.accesos) return 0; const v = accVisto(), m = {}; R.accesos.filter(a => a.r === 'No registrado' && a.f > v).forEach(a => m[a.c] = 1); return Object.keys(m).length; }
+function btnCandado() {
+  const n = accNuevos();
+  return `<button class="back" aria-label="Intentos de acceso" onclick="ir('accesos')" style="position:relative">${ICL('#fff')}${n ? `<span style="position:absolute;top:-4px;right:-4px;background:#A3201B;color:#fff;font-size:10px;font-weight:900;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #1B3A5C">${n}</span>` : ''}</button>`;
+}
+function fh(f) { if (!f) return ''; const [d, h] = f.split(' '); const hh = h ? (() => { let [H, M] = h.split(':').map(Number); const ap = H >= 12 ? 'pm' : 'am'; H = H % 12 || 12; return ' · ' + H + ':' + String(M).padStart(2, '0') + ' ' + ap; })() : ''; return (d === S.resumen.hoy ? 'Hoy' : d === addD(S.resumen.hoy, -1) ? 'Ayer' : corta(d)) + hh; }
+function vAccesos() {
+  const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
+  const A = R.accesos;
+  if (!A) return `<div class="top"><div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><h1>Intentos de acceso</h1></div></div><div class="body"><div class="card" style="cursor:default">Para ver los intentos de acceso hay que publicar la versión 7 del Apps Script.</div></div>${tabsAdmin('')}`;
+  const visto = accVisto();
+  const agrupa = L => { const m = {}; L.forEach(a => { (m[a.c] = m[a.c] || { c: a.c, n: 0, ult: a, nuevo: false }).n++; if (a.f >= m[a.c].ult.f) m[a.c].ult = a; if (a.f > visto) m[a.c].nuevo = true; }); return Object.values(m).sort((x, y) => x.ult.f < y.ult.f ? 1 : -1); };
+  const noReg = agrupa(A.filter(a => a.r === 'No registrado'));
+  const reg = agrupa(A.filter(a => a.r !== 'No registrado'));
+  const col = { 'Entró': ['#DDF1E1', '#1E6B34'], 'Código enviado': ['#E6EDF5', '#1B3A5C'], 'Código incorrecto': ['#FFE7C7', '#8A4B00'], 'Código vencido': ['#FFE7C7', '#8A4B00'], 'Bloqueado': ['#FBE3E1', '#A3201B'] };
+  const chip = r => { const [bg, fc] = col[r] || ['#F3F5F8', '#4B5563']; return `<span style="font-size:11px;font-weight:900;background:${bg};color:${fc};border-radius:6px;padding:2px 7px;white-space:nowrap">${esc(r)}</span>`; };
+  const nombre = c => { const a = A.find(x => x.c === c && x.d && x.r !== 'No registrado' && !/^Intento|^Más|^Agotó/.test(x.d)); return a ? titulo(a.d) : ''; };
+  const filaNR = g => `<div style="padding:10px 12px;border-top:1px solid #EDF0F4;display:flex;flex-direction:column;gap:4px">
+     <div class="between" style="gap:8px"><span style="font-size:14px;font-weight:900;color:#1B3A5C;word-break:break-all">${esc(g.c)}</span>${g.nuevo ? '<span style="font-size:10px;font-weight:900;color:#fff;background:#A3201B;border-radius:6px;padding:2px 6px">NUEVO</span>' : ''}</div>
+     <span class="mut" style="font-size:12px">${g.n} intento${g.n > 1 ? 's' : ''} · último ${fh(g.ult.f)}</span>${g.ult.d ? `<span style="font-size:12px;color:#8A4B00">${esc(g.ult.d)}</span>` : ''}</div>`;
+  const filaR = g => `<div style="padding:10px 12px;border-top:1px solid #EDF0F4;display:flex;flex-direction:column;gap:4px">
+     <div class="between" style="gap:8px;align-items:baseline"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(nombre(g.c) || g.c)}</span>${chip(g.ult.r)}</div>
+     <span class="mut" style="font-size:12px">${nombre(g.c) ? esc(g.c) + ' · ' : ''}${fh(g.ult.f)} · ${g.n} movimiento${g.n > 1 ? 's' : ''} en 30 días</span></div>`;
+  const sinE = R.sinEntrar || [];
+  const html = `
+   <div class="list"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#FFE7C7"><span style="flex:1;font-size:13px;font-weight:900;color:#8A4B00">Correos NO registrados</span><span style="font-size:12px;font-weight:900;color:#fff;background:#8A4B00;border-radius:10px;padding:2px 8px">${noReg.length}</span></div>
+    ${noReg.map(filaNR).join('') || '<div style="padding:10px 12px;border-top:1px solid #EDF0F4;font-size:13px;color:#6B7785">Nadie fuera de la lista ha intentado entrar.</div>'}
+    ${noReg.length ? '<div style="padding:8px 12px;border-top:1px solid #EDF0F4;font-size:12px;color:#6B7785">Si es un gestor, dalo de alta en la pestaña Gestores de la hoja.</div>' : ''}</div>
+   ${sinE.length ? `<div class="list"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#E6EDF5"><span style="flex:1;font-size:13px;font-weight:900;color:#1B3A5C">Gestores que aún no entran</span><span style="font-size:12px;font-weight:900;color:#fff;background:#1B3A5C;border-radius:10px;padding:2px 8px">${sinE.length}</span></div>
+    ${sinE.map(g => `<div style="padding:10px 12px;border-top:1px solid #EDF0F4;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(g.n))}</span><span class="mut" style="font-size:12px">${esc(g.c)}</span></div>`).join('')}</div>` : ''}
+   <div class="list"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F3F5F8"><span style="flex:1;font-size:13px;font-weight:900;color:#1B3A5C">Gestores y Gerencia · último movimiento</span><span style="font-size:12px;font-weight:900;color:#fff;background:#6B7785;border-radius:10px;padding:2px 8px">${reg.length}</span></div>
+    ${reg.map(filaR).join('') || '<div style="padding:10px 12px;border-top:1px solid #EDF0F4;font-size:13px;color:#6B7785">Sin movimientos registrados todavía.</div>'}</div>`;
+  const max = A.reduce((m, a) => a.f > m ? a.f : m, '');
+  if (max > visto) setTimeout(() => { try { localStorage.setItem('plt_acc_visto', max); } catch (e) {} }, 0);
+  return `${badge()}<div class="top"><div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><div style="display:flex;flex-direction:column"><span class="kick">ÚLTIMOS 30 DÍAS</span><h1>Intentos de acceso</h1></div></div><span class="sub">Quién ha intentado entrar a la app. Actualizado ${hace(S.resumenAt)}.</span></div>
+  <div class="body" style="gap:10px">${html}</div>${tabsAdmin('')}`;
 }
 function tipoAl(a) { return a.tipo || (/no registró/.test(a.texto) ? 'sinActividad' : /sin actividad/.test(a.texto) ? 'prioSinMover' : /no son suyas/.test(a.texto) ? 'fueraCartera' : 'vencidas'); }
 const ecosDe = a => a.ecos || (a.texto.match(/\b\d{3,5}\b/g) || []).filter(x => !/unidades|prioridad/.test(x));
@@ -796,7 +836,7 @@ async function guardarAsignar() {
 /* ---------- render ---------- */
 function render() {
   if (!S.token) { $app.innerHTML = vLogin(); return; }
-  if (S.rol === 'admin' && !S.data && S.view !== 'asignar') { $app.innerHTML = S.view === 'gest' ? vGest() : S.view === 'alertas' ? vAlertas() : vSup(); return; }
+  if (S.rol === 'admin' && !S.data && S.view !== 'asignar') { $app.innerHTML = S.view === 'gest' ? vGest() : S.view === 'alertas' ? vAlertas() : S.view === 'accesos' ? vAccesos() : vSup(); return; }
   if (S.rol === 'admin' && S.view === 'asignar') { $app.innerHTML = vAsignar(); return; }
   if (!S.data) { $app.innerHTML = '<div class="load">Cargando…</div>'; return; }
   const V = { home: vHome, unidad: vUnidad, agenda: vAgenda, registrar: vRegistrar, liberar: vLiberar }[S.view] || vHome;
