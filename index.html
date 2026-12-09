@@ -46,7 +46,7 @@ h1{margin:0;font-size:21px;font-weight:900}
 .fab{position:fixed;bottom:84px;left:50%;transform:translateX(calc(240px - 100% - 18px));background:var(--yel);color:var(--navy);font-weight:900;font-size:14px;border-radius:28px;padding:14px 18px;border:none;display:flex;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(27,58,92,.25);cursor:pointer}
 @media (max-width:480px){.fab{left:auto;right:18px;transform:none}}
 nav.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:68px;background:#fff;border-top:1px solid #E3E8EE;display:flex;justify-content:space-around;align-items:center;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut2);font-size:11px;font-weight:700;cursor:pointer;min-width:70px;min-height:48px;justify-content:center}
+nav.tabs button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut2);font-size:11px;font-weight:700;cursor:pointer;min-width:70px;min-height:48px;justify-content:center;flex:1}
 nav.tabs button.on{color:var(--navy);font-weight:900}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:900;letter-spacing:1px;color:var(--navy)}
 input.i,select.i,textarea.i{height:46px;border:1px solid var(--bd);border-radius:10px;padding:0 12px;font-size:15px;color:var(--tx);background:#fff;width:100%}
@@ -147,7 +147,7 @@ function salir() { ['plt_token', 'plt_rol', 'plt_nombre', 'plt_cache_res', 'plt_
 function estado() { return { view: S.view, eco: S.eco || null, g: S.rol === 'admin' && S.data ? S.gestorSel : null }; }
 function ir(view, extra) {
   Object.assign(S, { view }, extra || {});
-  if (S.rol === 'admin' && view === 'sup') { S.data = null; S.editGer = false; }
+  if (S.rol === 'admin' && ['sup', 'gest', 'alertas'].includes(view)) { S.data = null; S.editGer = false; }
   if (document.getElementById('modal')) { quitarModal(); history.replaceState(estado(), ''); } else history.pushState(estado(), '');
   render(); window.scrollTo(0, 0);
 }
@@ -178,7 +178,7 @@ async function cargar() {
     let yo; try { yo = await api('inicio', { lunes: S.lunes }); }
     catch (e) { if (!/no válida/.test(e.message)) throw e; yo = await api('yo'); yo.datos = (await api(yo.rol === 'admin' ? 'resumen' : 'cartera', { lunes: S.lunes })).datos; }
     S.prueba = yo.prueba; S.rol = yo.rol; S.nombre = yo.nombre;
-    if (S.rol === 'admin') { S.resumen = yo.datos; if (!S.lunes) guardaCache(S.resumen); if (S.view === 'home' && !S.data) S.view = 'sup'; }
+    if (S.rol === 'admin') { S.resumen = yo.datos; S.resumenAt = Date.now(); if (!S.lunes) guardaCache(S.resumen); if (S.view === 'home' && !S.data) S.view = 'sup'; }
     else { setData(yo.datos); }
     if (!document.getElementById('modal')) render();
   } catch (e) { if (S.token && !S.data && !S.resumen) { $app.innerHTML = `<div class="load">${esc(e.message)}<br><br><button class="btn" style="max-width:220px" onclick="cargar()">Reintentar</button></div>`; } else if (S.token) toast('Sin conexión: mostrando lo último guardado.', true); }
@@ -292,13 +292,14 @@ function chipEstatus(u) {
 function tabsGestor(on) {
   if (S.rol === 'admin' && !S.editGer) return tabsAdmin('sup');
   if (S.rol === 'admin') { const b = (v, ic, t) => `<button class="${on === v ? 'on' : ''}" onclick="ir('${v}')">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
-    return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="S.editGer=false;ir('sup')">${IC.chart('#6B7785')}Supervisión</button></nav>`; }
+    return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="S.editGer=false;ir('sup')">${IC.chart('#6B7785')}Gerencia</button></nav>`; }
   const b = (v, ic, t) => `<button class="${on === v ? 'on' : ''}" onclick="ir('${v}')">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
   return `<nav class="tabs">${b('home', IC.bus, 'Unidades')}${b('agenda', IC.cal, 'Agenda')}<button onclick="if(confirm('¿Cerrar sesión en este teléfono?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
 }
 function tabsAdmin(on) {
-  const b = (v, ic, t, fn) => `<button class="${on === v ? 'on' : ''}" onclick="${fn}">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}</button>`;
-  return `<nav class="tabs">${b('sup', IC.chart, 'Resumen', "ir('sup')")}${b('asignar', IC.star, 'Asignar', "abrirAsignar()")}<button onclick="if(confirm('¿Cerrar sesión?'))salir()">${IC.user('#6B7785')}Salir</button></nav>`;
+  const b = (v, ic, t, fn, extra) => `<button class="${on === v ? 'on' : ''}" onclick="${fn}" style="position:relative;min-width:0">${ic(on === v ? '#1B3A5C' : '#6B7785')}${t}${extra || ''}</button>`;
+  const n = S.resumen ? S.resumen.alertas.length : 0;
+  return `<nav class="tabs">${b('sup', IC.chart, 'Resumen', "ir('sup')")}${b('gest', ICK.ppl, 'Gestores', "ir('gest')")}${b('alertas', ICK.bell, 'Alertas', "ir('alertas')", n ? `<span style="position:absolute;top:2px;left:calc(50% + 6px);background:#A3201B;color:#fff;font-size:10px;font-weight:900;border-radius:9px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px">${n}</span>` : '')}${b('asignar', IC.star, 'Asignar', 'abrirAsignar()')}<button onclick="if(confirm('¿Cerrar sesión?'))salir()" style="min-width:0">${IC.user('#6B7785')}Salir</button></nav>`;
 }
 function escudoPress(el) { // modo edición oculto: mantener presionado 5 s (solo Gerencia)
   let t = null; const fin = () => { clearTimeout(t); t = null; };
@@ -329,7 +330,7 @@ function vHome() {
     <span class="mut" style="font-size:12px">${esc(titulo(u.ubicacion))}${u.fechaMeta ? ' · meta ' + corta(u.fechaMeta) : ''}</span></div>
     ${nuevaInd(u.eco) ? '<span class="chip c-y">Indicación</span>' : u.actividadesSemana ? `<span class="chip c-nav">${u.actividadesSemana} actividad${u.actividadesSemana > 1 ? 'es' : ''}</span>` : '<span class="chip c-bad">Sin actividad</span>'}</button>`;
   return `${badge()}<div class="top">
-   ${admin ? `<div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><span class="sub">${S.editGer ? 'Supervisión · editando' : 'Supervisión · vista de solo consulta'}</span></div>` : ''}
+   ${admin ? `<div class="row"><button class="back" aria-label="Regresar" onclick="atras()">${IC.back}</button><span class="sub">${S.editGer ? 'Gerencia · editando' : 'Gerencia · vista de solo consulta'}</span></div>` : ''}
    <div class="row"><img ${admin ? 'id="escudoGer" draggable="false"' : ''} class="escudo" src="icons/logo-escudo.png" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover">
     <div style="display:flex;flex-direction:column;flex:1"><span class="kick">PLAN DE LIBERACIÓN</span>
     <h1>${admin ? esc(titulo(D.gestor)) : 'Hola, ' + esc(nombreCorto(D.gestor))}</h1><span class="sub">Semana ${D.semana} · ${corta(D.lunes)} al ${corta(addD(D.lunes, 6))}</span></div></div>
@@ -618,38 +619,94 @@ function comprimir(file) {
 }
 
 /* ---------- gerencia: supervisión ---------- */
+function hace(t) { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'hace un momento' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.round(m / 60) + ' h'; }
+function topGer(titulo, extra) {
+  const R = S.resumen;
+  return `${badge()}<div class="top" style="gap:12px"><div class="row"><img src="icons/logo-escudo.png" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">
+    <div style="display:flex;flex-direction:column;flex:1"><span class="kick">SEMANA ${R.semana} · ${corta(R.lunes).toUpperCase()} AL ${corta(addD(R.lunes, 6)).toUpperCase()}</span><h1>${titulo}</h1></div>
+    <button class="back" aria-label="Semana anterior" onclick="cambiaSemana(-7)">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="cambiaSemana(7)">${IC.back}</button></div>${extra || ''}</div>`;
+}
+const ICK = {
+  uni: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M7 18v2M17 18v2M3 12h18"/></svg>`,
+  ok: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg>`,
+  ppl: c => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c2.5 0 4.5 1.5 5.5 4.5"/></svg>`,
+  bell: c => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>`,
+  warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A3201B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/></svg>'
+};
 function vSup() {
   const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
-  const T = R.totales;
-  const filas = R.gestores.filter(g => g.unidades || g.actividades).sort((a, b) => (a.conActividad - b.conActividad) || (b.prioSinMover - a.prioSinMover) || (b.prioridad - a.prioridad) || (b.unidades - a.unidades));
-  return `${badge()}<div class="top">
-   <div class="row"><img src="icons/logo-escudo.png" alt="" style="width:40px;height:40px;border-radius:10px;object-fit:cover">
-    <div style="display:flex;flex-direction:column;flex:1"><span class="kick">SEMANA ${R.semana} · ${corta(R.lunes).toUpperCase()} AL ${corta(addD(R.lunes, 6)).toUpperCase()}</span><h1>Supervisión</h1></div>
-    <button class="back" aria-label="Semana anterior" onclick="cambiaSemana(-7)">${IC.back}</button><button class="back" aria-label="Semana siguiente" style="transform:scaleX(-1)" onclick="cambiaSemana(7)">${IC.back}</button></div>
+  const T = R.totales, U = R.unidades || [];
+  const prioAll = U.filter(u => u.tipo === 'PRIORIDAD'), prioLib = prioAll.filter(u => u.liberada).length, prioAct = prioAll.filter(u => !u.liberada);
+  const prioMov = prioAct.filter(u => u.actividadesSemana > 0).length;
+  const act = R.gestores.reduce((s, g) => s + g.actividades, 0), cum = R.gestores.reduce((s, g) => s + g.cumplidas, 0);
+  const faltan = diasEntre(R.hoy, R.fechaMetaPlan || '2026-12-18');
+  const C = 2 * Math.PI * 31, frac = prioAll.length ? prioLib / prioAll.length : 0;
+  const bar = (lbl, a, b, col) => `<div style="display:flex;flex-direction:column;gap:3px"><div class="between" style="font-size:11px;color:#C9D6E3"><span>${lbl}</span><b style="color:#fff">${a}/${b}</b></div><div style="height:6px;background:#35597F;border-radius:3px"><div style="width:${b ? Math.max(3, Math.round(a / b * 100)) : 0}%;height:6px;background:${col};border-radius:3px"></div></div></div>`;
+  const anillo = `<button class="kpi" onclick="sPrioridad()" style="flex-direction:row;align-items:center;gap:14px;padding:12px">
+     <svg width="74" height="74" viewBox="0 0 74 74" role="img" aria-label="${prioLib} de ${prioAll.length} prioritarias liberadas"><circle cx="37" cy="37" r="31" fill="none" stroke="#35597F" stroke-width="9"/><circle cx="37" cy="37" r="31" fill="none" stroke="#F4B400" stroke-width="9" stroke-linecap="round" stroke-dasharray="${Math.max(2, frac * C)} ${C}" transform="rotate(-90 37 37)"/><text x="37" y="35" text-anchor="middle" font-family="Lato" font-weight="900" font-size="17" fill="#FFFFFF">${prioLib}/${prioAll.length}</text><text x="37" y="50" text-anchor="middle" font-family="Lato" font-size="9" fill="#C9D6E3">liberadas</text></svg>
+     <div style="display:flex;flex-direction:column;gap:6px;flex:1"><span style="font-size:15px;font-weight:900;color:#fff">Meta ${corta(R.fechaMetaPlan || '2026-12-18')} · ${faltan > 0 ? 'faltan ' + faltan + ' días' : faltan === 0 ? 'es hoy' : 'ya pasó'}</span>
+      ${bar('Prioridades con actividad', prioMov, prioAct.length, '#F4B400')}${bar('Actividades cumplidas', cum, act, '#7FC8A0')}</div></button>`;
+  const tile = (fn, ic, n, t, y) => `<button class="kpi" onclick="${fn}" style="background:${y ? '#F4B400' : '#fff'};gap:2px;padding:8px">${ic}<b style="font-size:18px;color:${y ? '#1B3A5C' : '#1B3A5C'}">${n}</b><span style="font-size:10px;color:${y ? '#1B3A5C' : '#4B5563'};font-weight:${y ? 700 : 400}">${t}</span></button>`;
+  const D = R.porDia, mx = D ? Math.max(1, ...D) : 1, hoyI = diasEntre(R.lunes, R.hoy);
+  const grafica = D ? `<div class="card" style="cursor:default;gap:8px"><div class="between"><span class="sec" style="margin:0">ACTIVIDADES POR DÍA</span><span class="mut2" style="font-size:11px">${act} en la semana</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:84px">${D.map((n, k) => `<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><span style="font-size:10px;font-weight:900;color:${n ? '#1B3A5C' : '#9FB2C6'}">${n}</span><div style="width:100%;height:${n ? Math.max(6, Math.round(n / mx * 66)) : 2}px;background:${n ? (k === hoyI ? '#F4B400' : '#1B3A5C') : '#DCE3EA'};border-radius:4px"></div></div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;font-size:10px;color:#6B7785;text-align:center">${DIAS.map((d, k) => `<span style="${k === hoyI ? 'font-weight:900;color:#1B3A5C' : ''}">${d}</span>`).join('')}</div></div>` : '';
+  const nAl = R.alertas.length, sinAct = R.alertas.filter(a => tipoAl(a) === 'sinActividad').length;
+  return `${topGer('Gerencia', anillo + `<span class="sub" style="text-align:right;margin-top:-6px;font-size:11px">Actualizado ${hace(S.resumenAt)}</span>`)}
+  <div class="body" style="gap:10px">
    <div class="kpis" style="grid-template-columns:repeat(4,1fr);gap:6px">
-    <button class="kpi" onclick="sUnidades()"><b>${T.unidades}</b><span>unidades</span></button><button class="kpi y" onclick="sPrioridad()"><b>${T.prioridad}</b><span>prioridad</span></button>
-    <button class="kpi" onclick="sLiberadas()"><b>${T.liberadas}</b><span>liberadas</span></button><button class="kpi" onclick="sActividad()"><b>${T.conActividad}/${T.gestores}</b><span>con actividad</span></button></div></div>
-  <div class="body">
+    ${tile('sUnidades()', ICK.uni('#1B3A5C'), T.unidades, 'unidades')}${tile('sPrioridad()', IC.star('#1B3A5C').replace(/22/g, '18'), T.prioridad, 'prioridad', 1)}
+    ${tile('sLiberadas()', ICK.ok('#1E6B34'), T.liberadas, 'liberadas')}${tile("ir('gest')", ICK.ppl('#1B3A5C'), T.conActividad + '/' + T.gestores, 'con actividad')}</div>
+   ${grafica}
    ${apoyoResumen(R)}
-   ${R.alertas.length ? `<span class="sec" style="color:#A3201B">ALERTAS · ${R.alertas.length}</span><div class="list" style="border:1px solid #F3C6C2">${R.alertas.map(a => `<button class="li" style="display:block;font-size:13px;line-height:1.35;border-bottom:1px solid #F6E1DF" onclick="cargarGestor('${esc(a.gestor)}')"><b style="color:#A3201B">${esc(titulo(a.gestor))}</b> · ${esc(a.texto)} <span style="color:#9FB2C6;font-weight:900">›</span></button>`).join('')}</div>` : '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}
-   <span class="sec">GESTORES</span>
-   <div class="between" style="padding:0 4px;font-size:10px;font-weight:900;letter-spacing:.8px;color:#6B7785"><span>NOMBRE</span><span>PRIOR. · ACTIV. · CUMPL. · SIN MOVER</span></div>
-   ${filas.map(g => `<button class="gl" onclick="cargarGestor('${esc(g.gestor)}')"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(g.gestor))}</span>
-    <span style="display:flex;gap:6px;align-items:center"><span class="n" style="background:${g.prioridad ? '#F4B400' : '#E6EBF0'};color:#1B3A5C">${g.prioridad}</span>
-    <span class="n" style="color:${g.actividades ? '#1F2A37' : '#A3201B'};background:${g.actividades ? 'transparent' : '#FBE3E1'}">${g.actividades}</span><span class="n" style="color:#1E6B34">${g.cumplidas}</span>
-    <span class="n" style="color:${g.sinMover ? '#A3201B' : '#1E6B34'};background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'}">${g.sinMover}</span></span></button>`).join('')}
+   ${nAl ? `<button class="card" onclick="ir('alertas')" style="flex-direction:row;align-items:center;gap:10px;background:#FBE3E1;border-color:#FBE3E1">${ICK.warn}<span style="flex:1;font-size:13px;color:#7A1A15"><b>${nAl} alerta${nAl > 1 ? 's' : ''}</b>${sinAct ? ' · ' + sinAct + ' gestor' + (sinAct > 1 ? 'es' : '') + ' sin actividad esta semana' : ''}</span><b style="color:#A3201B">›</b></button>` : '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}
   </div>${tabsAdmin('sup')}`;
 }
+function tipoAl(a) { return a.tipo || (/no registró/.test(a.texto) ? 'sinActividad' : /sin actividad/.test(a.texto) ? 'prioSinMover' : /no son suyas/.test(a.texto) ? 'fueraCartera' : 'vencidas'); }
+const ecosDe = a => a.ecos || (a.texto.match(/\b\d{3,5}\b/g) || []).filter(x => !/unidades|prioridad/.test(x));
+function semaforo(g) { return g.unidades && !g.actividades ? ['#A3201B', 'Sin actividad'] : g.prioSinMover ? ['#E08A00', g.prioSinMover + ' prioridad' + (g.prioSinMover > 1 ? 'es' : '') + ' sin mover'] : ['#1E6B34', g.sinMover ? 'Avanza' : 'Todas con actividad']; }
+const iniciales = n => titulo(n).replace(/\(.*\)/, '').split(' ').filter(w => w.length > 2 || /^[A-ZÁÉÍÓÚ]\.$/.test(w)).filter(w => !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join('');
+function vGest() {
+  const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
+  const G = R.gestores.filter(g => g.unidades || g.actividades), f = S.gFiltro || 'todos';
+  const rojo = g => semaforo(g)[0] !== '#1E6B34';
+  const L = G.filter(g => f === 'todos' || (f === 'aten' ? rojo(g) : !rojo(g))).sort((a, b) => ['#A3201B', '#E08A00', '#1E6B34'].indexOf(semaforo(a)[0]) - ['#A3201B', '#E08A00', '#1E6B34'].indexOf(semaforo(b)[0]) || b.prioridad - a.prioridad || b.unidades - a.unidades);
+  const chip = (k, t, n) => `<button onclick="S.gFiltro='${k}';render()" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;border-radius:16px;padding:7px 12px;${f === k ? 'background:#F4B400;color:#1B3A5C;font-weight:900' : 'background:#24486F;color:#fff;font-weight:700'}">${t} · ${n}</button>`;
+  const leg = (c, t) => `<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:5px;background:${c}"></span>${t}</span>`;
+  return `${topGer('Gestores', `<div style="display:flex;gap:6px;flex-wrap:wrap">${chip('todos', 'Todos', G.length)}${chip('aten', 'Requieren atención', G.filter(rojo).length)}${chip('ok', 'Al corriente', G.filter(g => !rojo(g)).length)}</div>`)}
+  <div class="body" style="gap:8px">
+   <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#4B5563;padding:0 2px">${leg('#A3201B', 'Sin actividad')}${leg('#E08A00', 'Prioridades sin mover')}${leg('#1E6B34', 'Avanza')}</div>
+   ${L.map(g => { const [c, t] = semaforo(g); return `<button class="gl" onclick="cargarGestor('${esc(g.gestor)}')" style="padding:10px 12px;gap:10px;justify-content:flex-start">
+     <div style="position:relative;width:40px;height:40px;border-radius:20px;background:#E6EDF5;color:#1B3A5C;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">${esc(iniciales(g.gestor))}<span style="position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:6px;background:${c};border:2px solid #fff"></span></div>
+     <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="between" style="align-items:baseline"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(g.gestor))}</span><span style="font-size:11px;color:${c};font-weight:700;white-space:nowrap">${t}</span></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px;color:#4B5563"><span style="background:${g.prioridad ? '#F4B400' : '#F3F5F8'};color:#1B3A5C;font-weight:900;border-radius:5px;padding:1px 6px">${g.prioridad} prior.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.unidades} unid.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.actividades} activ. · ${g.cumplidas} cumpl.</span><span style="background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'};color:${g.sinMover ? '#A3201B' : '#1E6B34'};border-radius:5px;padding:1px 6px">${g.sinMover} sin mover</span></div></div></button>`; }).join('') || '<div class="card" style="cursor:default;color:#6B7785">Ningún gestor en este filtro.</div>'}
+  </div>${tabsAdmin('gest')}`;
+}
+function vAlertas() {
+  const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
+  const grupos = [['sinActividad', 'Sin actividades esta semana', '#FBE3E1', '#A3201B'], ['prioSinMover', 'Prioridades sin mover', '#FFE7C7', '#8A4B00'], ['vencidas', 'Prioridades vencidas', '#FBE3E1', '#A3201B'], ['fueraCartera', 'Unidades que no son de su cartera', '#E6EDF5', '#1B3A5C']];
+  const btnG = g => `<button onclick="cargarGestor('${esc(g)}')" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:900;color:#1B3A5C;background:#E6EDF5;border-radius:14px;padding:7px 12px">Ver gestor</button>`;
+  const btnE = (g, e) => `<button onclick="cargarGestor('${esc(g)}',false,'${e}')" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:900;color:#1B3A5C;background:#FFF6D6;border-radius:14px;padding:7px 12px">${e} · indicación</button>`;
+  const html = grupos.map(([k, t, bg, fc]) => { const A = R.alertas.filter(a => tipoAl(a) === k); if (!A.length) return '';
+    return `<div class="list"><div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${bg}"><span style="flex:1;font-size:13px;font-weight:900;color:${fc}">${t}</span><span style="font-size:12px;font-weight:900;color:#fff;background:${fc};border-radius:10px;padding:2px 8px">${A.length}</span></div>
+     ${A.map(a => { const pad = k !== 'sinActividad' && k !== 'fueraCartera' ? ecosDe(a).filter(e => (R.unidades || []).some(u => u.eco === e && u.gestor === a.gestor)) : [];
+       return `<div style="padding:10px 12px;border-top:1px solid #EDF0F4;display:flex;flex-direction:column;gap:6px"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(a.gestor))}</span><span style="font-size:13px;line-height:1.35">${esc(a.texto.charAt(0).toUpperCase() + a.texto.slice(1))}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${btnG(a.gestor)}${pad.map(e => btnE(a.gestor, e)).join('')}</div></div>`; }).join('')}</div>`; }).join('');
+  return `${topGer('Alertas · ' + R.alertas.length, '<span class="sub">Agrupadas por tipo. Toca para actuar.</span>')}
+  <div class="body" style="gap:10px">${html || '<div class="card" style="cursor:default;color:#1E6B34">Sin alertas esta semana.</div>'}</div>${tabsAdmin('alertas')}`;
+}
+
 function apoyoPorArea(R) { const m = {}; AREAS.forEach(a => m[a] = []); (R.unidades || []).filter(u => !u.liberada).forEach(u => leeApoyo(u.apoyo).forEach(x => m[x.area].push(Object.assign({ det: x.det }, u)))); return m; }
 function apoyoResumen(R) {
   if (!R.unidades || !R.unidades.length || R.unidades[0].apoyo === undefined) return '';
-  const m = apoyoPorArea(R), total = AREAS.reduce((s, a) => s + m[a].length, 0);
-  return `<button class="card tile" onclick="sApoyo()" style="gap:8px"><span class="sec" style="margin:0">APOYO PENDIENTE POR ÁREA · ${total}</span>
-   <div style="display:flex;flex-wrap:wrap;gap:6px">${AREAS.map(a => `<span class="chip ${m[a].length ? 'c-nav' : ''}" style="${m[a].length ? '' : 'background:#F3F5F8;color:#9FB2C6'}">${a === 'Dirección de Seguridad' ? 'Dir. Seguridad' : a} · <b>${m[a].length}</b></span>`).join('')}</div></button>`;
+  const m = apoyoPorArea(R), total = AREAS.reduce((s, a) => s + m[a].length, 0), mx = Math.max(1, ...AREAS.map(a => m[a].length));
+  const orden = AREAS.slice().sort((a, b) => m[b].length - m[a].length);
+  return `<div class="card" style="cursor:default;gap:7px"><button onclick="sApoyo()" class="between" style="border:none;background:none;padding:0;cursor:pointer;font-family:inherit"><span class="sec" style="margin:0">APOYO PENDIENTE POR ÁREA</span><b style="font-size:12px;color:#1B3A5C">${total} ›</b></button>
+   ${orden.map(a => { const n = m[a].length; return `<button onclick="sApoyo('${a}')" ${n ? '' : 'disabled'} style="display:grid;grid-template-columns:104px 1fr 26px;gap:8px;align-items:center;border:none;background:none;padding:3px 0;font-family:inherit;font-size:12px;text-align:left;cursor:${n ? 'pointer' : 'default'};color:${n ? '#1F2A37' : '#9FB2C6'}"><span>${a === 'Dirección de Seguridad' ? 'Dir. Seguridad' : a}</span><span style="height:9px;border-radius:5px;background:${n ? '#1B3A5C' : '#E6EBF0'};width:${n ? Math.max(6, Math.round(n / mx * 100)) : 4}%"></span><b style="text-align:right">${n}</b></button>`; }).join('')}</div>`;
 }
-function sApoyo() {
+function sApoyo(solo) {
   const m = apoyoPorArea(S.resumen);
-  hoja('APOYO PENDIENTE POR ÁREA', AREAS.filter(a => m[a].length).map(a => `<span class="sec">${a.toUpperCase()} · ${m[a].length}</span><div class="list">${m[a].map(u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))}</span><span style="font-size:12px">${u.det ? esc(u.det) : '<span class="mut2">Sin especificar</span>'}</span></div></button>`).join('')}</div>`).join('') || '<div class="card" style="cursor:default;color:#1E6B34">Ninguna unidad tiene apoyo pendiente.</div>');
+  hoja(solo ? 'APOYO · ' + solo.toUpperCase() : 'APOYO PENDIENTE POR ÁREA', AREAS.filter(a => m[a].length && (!solo || a === solo)).map(a => `<span class="sec">${a.toUpperCase()} · ${m[a].length}</span><div class="list">${m[a].map(u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))}</span><span style="font-size:12px">${u.det ? esc(u.det) : '<span class="mut2">Sin especificar</span>'}</span></div></button>`).join('')}</div>`).join('') || '<div class="card" style="cursor:default;color:#1E6B34">Ninguna unidad tiene apoyo pendiente.</div>');
 }
 const liS = u => `<button class="li" onclick="cargarGestor('${esc(u.gestor)}',false,'${u.eco}')"><div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:900;color:#1B3A5C">${esc(u.eco)}${u.tipo === 'PRIORIDAD' ? ' <span class="chip c-y" style="font-size:10px">PRIORIDAD</span>' : ''}</span><span class="mut" style="font-size:12px">${esc(titulo(u.gestor))} · ${esc(titulo(u.ubicacion))}</span></div>`;
 function sUnidades(q) {
@@ -675,7 +732,7 @@ function sActividad() {
   const li = g => `<button class="li" onclick="cargarGestor('${esc(g.gestor)}')"><span style="font-weight:900;color:#1B3A5C">${esc(titulo(g.gestor))}</span><span class="chip ${g.actividades ? 'c-ok' : 'c-bad'}">${g.actividades} actividades · ${g.unidades} unid.</span></button>`;
   hoja('ACTIVIDAD DE LA SEMANA', `${sin.length ? `<span class="sec" style="color:#A3201B">SIN ACTIVIDADES · ${sin.length}</span><div class="list">${sin.map(li).join('')}</div>` : ''}${con.length ? `<span class="sec">CON ACTIVIDADES · ${con.length}</span><div class="list">${con.map(li).join('')}</div>` : ''}`);
 }
-async function cambiaSemana(n) { S.lunes = addD(S.resumen.lunes, n); sync(true); try { S.resumen = (await api('resumen', { lunes: S.lunes })).datos; render(); } catch (e) { toast(e.message, true); } sync(false); }
+async function cambiaSemana(n) { S.lunes = addD(S.resumen.lunes, n); sync(true); try { S.resumen = (await api('resumen', { lunes: S.lunes })).datos; S.resumenAt = Date.now(); render(); } catch (e) { toast(e.message, true); } sync(false); }
 
 /* ---------- gerencia: asignar prioridades ---------- */
 function antig(d) { return d == null ? '' : d > 365 ? 'CRÍTICA' : d > 180 ? 'ALTA' : d > 90 ? 'MEDIA' : 'NORMAL'; }
@@ -732,14 +789,14 @@ async function guardarAsignar() {
   const b = document.getElementById('bAsig'); b.disabled = true; b.textContent = 'Guardando…';
   try { let r; try { r = await api('asignar', { cambios, lunes: S.lunes }); }
     catch (e) { if (!/no válida/.test(e.message)) throw e; for (const c of cambios) await api('actualizarUnidad', Object.assign({ devolver: false }, c)); r = await api('resumen', { lunes: S.lunes }); }
-    S.resumen = r.datos; if (!S.lunes) guardaCache(S.resumen); toast('Prioridades guardadas'); abrirAsignar(S.asigG, true); }
+    S.resumen = r.datos; S.resumenAt = Date.now(); if (!S.lunes) guardaCache(S.resumen); toast('Prioridades guardadas'); abrirAsignar(S.asigG, true); }
   catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Guardar cambios'; }
 }
 
 /* ---------- render ---------- */
 function render() {
   if (!S.token) { $app.innerHTML = vLogin(); return; }
-  if (S.rol === 'admin' && !S.data && S.view !== 'asignar') { $app.innerHTML = vSup(); return; }
+  if (S.rol === 'admin' && !S.data && S.view !== 'asignar') { $app.innerHTML = S.view === 'gest' ? vGest() : S.view === 'alertas' ? vAlertas() : vSup(); return; }
   if (S.rol === 'admin' && S.view === 'asignar') { $app.innerHTML = vAsignar(); return; }
   if (!S.data) { $app.innerHTML = '<div class="load">Cargando…</div>'; return; }
   const V = { home: vHome, unidad: vUnidad, agenda: vAgenda, registrar: vRegistrar, liberar: vLiberar }[S.view] || vHome;
