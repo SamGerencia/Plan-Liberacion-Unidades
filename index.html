@@ -670,7 +670,7 @@ function vGest() {
   const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
   const G = R.gestores.filter(g => g.unidades || g.actividades), f = S.gFiltro || 'todos';
   const rojo = g => semaforo(g)[0] !== '#1E6B34';
-  const L = G.filter(g => f === 'todos' || (f === 'aten' ? rojo(g) : !rojo(g))).sort((a, b) => ['#A3201B', '#E08A00', '#1E6B34'].indexOf(semaforo(a)[0]) - ['#A3201B', '#E08A00', '#1E6B34'].indexOf(semaforo(b)[0]) || b.prioridad - a.prioridad || b.unidades - a.unidades);
+  const L = G.filter(g => f === 'todos' || (f === 'aten' ? rojo(g) : !rojo(g))).sort((a, b) => a.gestor.localeCompare(b.gestor, 'es', { sensitivity: 'base' }));
   const chip = (k, t, n) => `<button onclick="S.gFiltro='${k}';render()" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;border-radius:16px;padding:7px 12px;${f === k ? 'background:#F4B400;color:#1B3A5C;font-weight:900' : 'background:#24486F;color:#fff;font-weight:700'}">${t} · ${n}</button>`;
   const leg = (c, t) => `<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:5px;background:${c}"></span>${t}</span>`;
   return `${topGer('Gestores', `<div style="display:flex;gap:6px;flex-wrap:wrap">${chip('todos', 'Todos', G.length)}${chip('aten', 'Requieren atención', G.filter(rojo).length)}${chip('ok', 'Al corriente', G.filter(g => !rojo(g)).length)}</div>`)}
@@ -737,7 +737,7 @@ async function cambiaSemana(n) { S.lunes = addD(S.resumen.lunes, n); sync(true);
 /* ---------- gerencia: asignar prioridades ---------- */
 function antig(d) { return d == null ? '' : d > 365 ? 'CRÍTICA' : d > 180 ? 'ALTA' : d > 90 ? 'MEDIA' : 'NORMAL'; }
 function abrirAsignar(g, sinHistorial) {
-  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor);
+  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
   g = g || S.asigG || lista[0]; S.asigG = g;
   S.asig = { fechaMetaPlan: S.resumen.fechaMetaPlan || '2026-12-18', unidades: S.resumen.unidades.filter(u => u.gestor === g && !u.liberada).map(u => Object.assign({ antiguedad: antig(u.dias) }, u)) };
   S.asigCambios = {};
@@ -745,7 +745,7 @@ function abrirAsignar(g, sinHistorial) {
 }
 function vAsignar() {
   const A = S.asig; if (!A) return '<div class="load">Cargando…</div>';
-  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor);
+  const lista = S.resumen.gestores.filter(x => x.unidades).map(x => x.gestor).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
   const us = A.unidades, C = S.asigCambios;
   const tipo = u => (C[u.eco] && C[u.eco].tipo) || u.tipo, meta = u => (C[u.eco] && C[u.eco].fechaMeta !== undefined) ? C[u.eco].fechaMeta : u.fechaMeta;
   const n = us.filter(u => tipo(u) === 'PRIORIDAD').length, pend = Object.keys(C).length;
