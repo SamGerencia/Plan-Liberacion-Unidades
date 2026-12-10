@@ -704,22 +704,22 @@ function vAccesos() {
 }
 function tipoAl(a) { return a.tipo || (/no registró/.test(a.texto) ? 'sinActividad' : /sin actividad/.test(a.texto) ? 'prioSinMover' : /no son suyas/.test(a.texto) ? 'fueraCartera' : 'vencidas'); }
 const ecosDe = a => a.ecos || (a.texto.match(/\b\d{3,5}\b/g) || []).filter(x => !/unidades|prioridad/.test(x));
-function semaforo(g) { return g.unidades && !g.actividades ? ['#A3201B', 'Sin actividad'] : g.prioSinMover ? ['#E08A00', g.prioSinMover + ' prioridad' + (g.prioSinMover > 1 ? 'es' : '') + ' sin mover'] : ['#1E6B34', g.sinMover ? 'Avanza' : 'Todas con actividad']; }
+function semaforo(g) { return !g.unidades && !g.actividades ? ['#9AA5B1', 'Sin unidades asignadas'] : g.unidades && !g.actividades ? ['#A3201B', 'Sin actividad'] : g.prioSinMover ? ['#E08A00', g.prioSinMover + ' prioridad' + (g.prioSinMover > 1 ? 'es' : '') + ' sin mover'] : ['#1E6B34', g.sinMover ? 'Avanza' : 'Todas con actividad']; }
 const iniciales = n => titulo(n).replace(/\(.*\)/, '').split(' ').filter(w => w.length > 2 || /^[A-ZÁÉÍÓÚ]\.$/.test(w)).filter(w => !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join('');
 function vGest() {
   const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
-  const G = R.gestores.filter(g => g.unidades || g.actividades), f = S.gFiltro || 'todos';
-  const rojo = g => semaforo(g)[0] !== '#1E6B34';
-  const L = G.filter(g => f === 'todos' || (f === 'aten' ? rojo(g) : !rojo(g))).sort((a, b) => a.gestor.localeCompare(b.gestor, 'es', { sensitivity: 'base' }));
+  const G = R.gestores, f = S.gFiltro || 'todos';
+  const rojo = g => ['#A3201B', '#E08A00'].includes(semaforo(g)[0]), alDia = g => semaforo(g)[0] === '#1E6B34';
+  const L = G.filter(g => f === 'todos' || (f === 'aten' ? rojo(g) : alDia(g))).sort((a, b) => a.gestor.localeCompare(b.gestor, 'es', { sensitivity: 'base' }));
   const chip = (k, t, n) => `<button onclick="S.gFiltro='${k}';render()" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;border-radius:16px;padding:7px 12px;${f === k ? 'background:#F4B400;color:#1B3A5C;font-weight:900' : 'background:#24486F;color:#fff;font-weight:700'}">${t} · ${n}</button>`;
   const leg = (c, t) => `<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:5px;background:${c}"></span>${t}</span>`;
-  return `${topGer('Gestores', `<div style="display:flex;gap:6px;flex-wrap:wrap">${chip('todos', 'Todos', G.length)}${chip('aten', 'Requieren atención', G.filter(rojo).length)}${chip('ok', 'Al corriente', G.filter(g => !rojo(g)).length)}</div>`)}
+  return `${topGer('Gestores', `<div style="display:flex;gap:6px;flex-wrap:wrap">${chip('todos', 'Todos', G.length)}${chip('aten', 'Requieren atención', G.filter(rojo).length)}${chip('ok', 'Al corriente', G.filter(alDia).length)}</div>`)}
   <div class="body" style="gap:8px">
-   <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#4B5563;padding:0 2px">${leg('#A3201B', 'Sin actividad')}${leg('#E08A00', 'Prioridades sin mover')}${leg('#1E6B34', 'Avanza')}</div>
+   <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#4B5563;padding:0 2px">${leg('#A3201B', 'Sin actividad')}${leg('#E08A00', 'Prioridades sin mover')}${leg('#1E6B34', 'Avanza')}${leg('#9AA5B1', 'Sin unidades')}</div>
    ${L.map(g => { const [c, t] = semaforo(g); return `<button class="gl" onclick="cargarGestor('${esc(g.gestor)}')" style="padding:10px 12px;gap:10px;justify-content:flex-start">
      <div style="position:relative;width:40px;height:40px;border-radius:20px;background:#E6EDF5;color:#1B3A5C;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">${esc(iniciales(g.gestor))}<span style="position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:6px;background:${c};border:2px solid #fff"></span></div>
      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><div class="between" style="align-items:baseline"><span style="font-size:14px;font-weight:900;color:#1B3A5C">${esc(titulo(g.gestor))}</span><span style="font-size:11px;color:${c};font-weight:700;white-space:nowrap">${t}</span></div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px;color:#4B5563"><span style="background:${g.prioridad ? '#F4B400' : '#F3F5F8'};color:#1B3A5C;font-weight:900;border-radius:5px;padding:1px 6px">${g.prioridad} prior.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.unidades} unid.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.actividades} activ. · ${g.cumplidas} cumpl.</span><span style="background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'};color:${g.sinMover ? '#A3201B' : '#1E6B34'};border-radius:5px;padding:1px 6px">${g.sinMover} sin mover</span></div></div></button>`; }).join('') || '<div class="card" style="cursor:default;color:#6B7785">Ningún gestor en este filtro.</div>'}
+      ${!g.unidades && !g.actividades ? '<span style="font-size:11px;color:#6B7785">No tiene unidades en el padrón por ahora.</span>' : `<div style="display:flex;gap:5px;flex-wrap:wrap;font-size:11px;color:#4B5563"><span style="background:${g.prioridad ? '#F4B400' : '#F3F5F8'};color:#1B3A5C;font-weight:900;border-radius:5px;padding:1px 6px">${g.prioridad} prior.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.unidades} unid.</span><span style="background:#F3F5F8;border-radius:5px;padding:1px 6px">${g.actividades} activ. · ${g.cumplidas} cumpl.</span><span style="background:${g.sinMover ? '#FBE3E1' : '#DDF1E1'};color:${g.sinMover ? '#A3201B' : '#1E6B34'};border-radius:5px;padding:1px 6px">${g.sinMover} sin mover</span></div>`}</div></button>`; }).join('') || '<div class="card" style="cursor:default;color:#6B7785">Ningún gestor en este filtro.</div>'}
   </div>${tabsAdmin('gest')}`;
 }
 function vAlertas() {
