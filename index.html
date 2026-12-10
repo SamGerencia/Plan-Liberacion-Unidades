@@ -285,6 +285,7 @@ async function validar() {
 /* ---------- piezas ---------- */
 function chipEstatus(u) {
   if (u.liberada) return `<span class="chip c-ok">${esc(u.estatus)}</span>`;
+  if (u.porConfirmar) return '<span class="chip c-y">POR CONFIRMAR</span>';
   if (u.estatus === 'VENCIDA') return '<span class="chip c-bad">VENCIDA</span>';
   if (u.estatus === 'SIN FECHA') return '<span class="chip c-nav">SIN FECHA</span>';
   return '<span class="chip c-ok">EN TIEMPO</span>';
@@ -315,7 +316,7 @@ const titulo = s => String(s || '').toLowerCase().replace(/(^|\s|\.|\()\S/g, m =
 
 /* ---------- gestor: mis unidades ---------- */
 function vHome() {
-  const D = S.data, U = D.unidades, act = U.filter(u => !u.liberada), pr = act.filter(u => u.tipo === 'PRIORIDAD'), seg = act.filter(u => u.tipo !== 'PRIORIDAD');
+  const D = S.data, U = D.unidades, conf = U.filter(u => u.porConfirmar), act = U.filter(u => !u.liberada && !u.porConfirmar), pr = act.filter(u => u.tipo === 'PRIORIDAD'), seg = act.filter(u => u.tipo !== 'PRIORIDAD');
   const lib = U.filter(u => u.liberada);
   const sem = D.actividades.filter(a => a.fecha >= D.lunes && a.fecha <= addD(D.lunes, 6));
   const cerr = sem.filter(a => a.resultado !== 'Pendiente').length, cum = sem.filter(a => a.resultado === 'Cumplido').length;
@@ -341,6 +342,10 @@ function vHome() {
   <div class="body">
    ${prioTot.length ? `<div class="banner" role="button" style="cursor:pointer" onclick="kAvance()"><b style="font-size:14px;color:#1B3A5C">${faltan > 0 ? 'Faltan ' + faltan + ' días para el ' + corta(D.fechaMetaPlan) : faltan === 0 ? 'Hoy es la fecha meta' : 'La fecha meta ya pasó'}</b>
     <div class="bar"><i style="width:${Math.max(4, Math.round(prioLib / prioTot.length * 100))}%"></i></div><span>${prioLib} de ${prioTot.length} unidades prioritarias liberadas</span></div>` : ''}
+   ${conf.length ? `<span class="sec">LIBERADAS POR CONFIRMAR</span>${conf.map(u => `<div class="card" style="cursor:default;gap:8px;border:2px solid #F4B400">
+     <div class="between"><span class="eco">ECO ${esc(u.eco)}</span>${u.tipo === 'PRIORIDAD' ? '<span class="chip c-y">Prioridad</span>' : ''}</div>
+     <span class="mut">${esc(titulo(u.ubicacion))} · ya aparece en Liberadas desde el <b>${dmy(u.fechaSalidaPadron)}</b>${u.estatusPadron ? ' · ' + esc(u.estatusPadron) : ''}</span>
+     ${admin && !S.editGer ? '<span class="mut2" style="font-size:12px">El gestor debe confirmarla con el oficio y la foto.</span>' : `<button class="btn y" style="height:44px" onclick="abrirLiberar('${u.eco}')">Confirmar liberación</button>`}</div>`).join('')}` : ''}
    ${pr.length ? `<span class="sec">PRIORIDAD · LIBERAR AL 18 DIC</span>${pr.map(card).join('')}` : ''}
    ${seg.length ? `<span class="sec">SEGUIMIENTO</span><div class="list">${seg.map(fila).join('')}</div>` : ''}
    ${lib.length ? `<span class="sec">LIBERADAS</span><div class="list">${lib.map(u => `<button class="li" onclick="ir('unidad',{eco:'${u.eco}'})"><span style="font-weight:900;color:#1B3A5C">${esc(u.eco)}</span><span class="chip c-ok">${esc(u.estatus)} · ${corta(u.fechaSalida)}</span></button>`).join('')}</div>` : ''}
@@ -394,6 +399,7 @@ function vUnidad() {
     <button class="card tile" style="gap:0" onclick="kInfo('ant','${u.eco}')"><b style="font-size:20px;color:${ant}">${esc(u.antiguedad || '—')}</b><span class="mut" style="font-size:11px">antigüedad</span></button>
     <button class="card tile" style="gap:0" onclick="kInfo('meta','${u.eco}')"><b style="font-size:20px;color:${faltan !== null && faltan < 0 && !u.liberada ? '#A3201B' : '#1E6B34'}">${u.liberada ? '✓' : faltan === null ? '—' : faltan}</b><span class="mut" style="font-size:11px">${u.liberada ? 'liberada' : 'días para meta'}</span></button></div>
    ${inds.map(i => `<div class="ind"><b>INDICACIÓN DE LA GERENCIA · ${corta(i.fecha).toUpperCase()}</b><span>${esc(i.texto)}</span></div>`).join('')}
+   ${u.porConfirmar ? `<div class="card" style="cursor:default;gap:4px;border:2px solid #F4B400;background:#FFF8E1"><b style="color:#1B3A5C">Ya aparece en la pestaña Liberadas</b><span style="font-size:13px">Salió el <b>${dmy(u.fechaSalidaPadron)}</b>${u.estatusPadron ? ' · ' + esc(u.estatusPadron) : ''}. Confirma la liberación con el oficio y la foto para que cuente en el plan.</span></div>` : ''}
    ${admin && !u.liberada ? `<div class="card" style="cursor:default;gap:8px"><span class="sec" style="margin:0">DEJAR INDICACIÓN AL GESTOR</span><textarea class="i" id="indTxt" rows="2" placeholder="Ej. Ya habló Jurídico con la SICT, acude el jueves con el oficio."></textarea><button class="btn y" style="height:46px" id="bInd" onclick="enviarIndicacion('${u.eco}')">Enviar indicación</button></div>` : ''}
    <div class="card" style="cursor:default;gap:10px">
     <div class="field"><span>UBICACIÓN Y AUTORIDAD</span><div>${esc(titulo(u.ubicacion))}${u.autoridad ? ' · ' + esc(titulo(u.autoridad)) : ''}</div></div>
@@ -407,7 +413,7 @@ function vUnidad() {
    <span class="sec">ACTIVIDADES DE ESTA UNIDAD</span>
    ${acts.length ? acts.map(actCard).join('') : '<div class="card" style="cursor:default;color:#6B7785">Aún no hay actividades registradas.</div>'}
   </div>
-  ${(!admin || S.editGer) && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">Marcar liberada</button></div>` : ''}`;
+  ${(!admin || S.editGer) && !u.liberada ? `<div class="foot"><button class="btn" style="flex:1" onclick="nuevaActividad('${u.eco}')">Registrar actividad</button><button class="btn y" style="flex:1" onclick="abrirLiberar('${u.eco}')">${u.porConfirmar ? 'Confirmar liberación' : 'Marcar liberada'}</button></div>` : ''}`;
 }
 function actCard(a) {
   if (a.resultado === 'Registro') { const d = d8(a.fecha); return `<div class="card" style="cursor:default;background:#EEF1F4;border-color:#EEF1F4"><div class="between"><span style="font-weight:900;color:#6B7785">${DIAS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MES[d.getMonth()]}</span><span class="chip" style="background:#DCE3EA;color:#4B5563">Cambio de plan</span></div><span style="color:#4B5563">${esc(a.actividad)}</span></div>`; }
@@ -566,7 +572,7 @@ async function enviarIndicacion(eco) {
 }
 
 /* ---------- liberar ---------- */
-function abrirLiberar(eco) { S.form = { eco, fechaSal: S.data.hoy, oficio: [], pago: [], foto: [] }; ir('liberar'); }
+function abrirLiberar(eco) { const u0 = S.data.unidades.find(x => x.eco === eco) || {}; S.form = { eco, fechaSal: u0.fechaSalidaPadron || S.data.hoy, oficio: [], pago: [], foto: [] }; ir('liberar'); }
 function vLiberar() {
   const D = S.data, F = S.form, u = D.unidades.find(x => x.eco === F.eco);
   const meta = u.fechaMeta, fecha = F.fechaSal || D.hoy;
@@ -724,7 +730,7 @@ function vGest() {
 }
 function vAlertas() {
   const R = S.resumen; if (!R) return '<div class="load">Cargando…</div>';
-  const grupos = [['sinActividad', 'Sin actividades esta semana', '#FBE3E1', '#A3201B'], ['prioSinMover', 'Prioridades sin mover', '#FFE7C7', '#8A4B00'], ['vencidas', 'Prioridades vencidas', '#FBE3E1', '#A3201B'], ['fueraCartera', 'Unidades que no son de su cartera', '#E6EDF5', '#1B3A5C']];
+  const grupos = [['porConfirmar', 'Liberadas por confirmar', '#FFF3CD', '#8A6D00'], ['sinActividad', 'Sin actividades esta semana', '#FBE3E1', '#A3201B'], ['prioSinMover', 'Prioridades sin mover', '#FFE7C7', '#8A4B00'], ['vencidas', 'Prioridades vencidas', '#FBE3E1', '#A3201B'], ['fueraCartera', 'Unidades que no son de su cartera', '#E6EDF5', '#1B3A5C']];
   const btnG = g => `<button onclick="cargarGestor('${esc(g)}')" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:900;color:#1B3A5C;background:#E6EDF5;border-radius:14px;padding:7px 12px">Ver gestor</button>`;
   const btnE = (g, e) => `<button onclick="cargarGestor('${esc(g)}',false,'${e}')" style="border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:900;color:#1B3A5C;background:#FFF6D6;border-radius:14px;padding:7px 12px">${e} · indicación</button>`;
   const html = grupos.map(([k, t, bg, fc]) => { const A = R.alertas.filter(a => tipoAl(a) === k); if (!A.length) return '';
